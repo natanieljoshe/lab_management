@@ -90,10 +90,10 @@
                                     'responsi_hours' => (int)$cfg->responsi_hours,
                                     'is_manual' => (bool)$cfg->is_manual,
                                 ]) }})" class="text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer">Ubah</button>
-                                <form action="{{ route('config.destroy', $cfg) }}" method="POST" class="inline" onsubmit="return confirm('Hapus konfigurasi ini?')">
+                                <form action="{{ route('config.destroy', $cfg) }}" method="POST" class="inline" onsubmit="return confirmFormSwal(event, 'Hapus Konfigurasi Matkul?', 'Konfigurasi praktikum/responsi serta sesi praktikum {{ addslashes($cfg->course->name) }} pada periode aktif akan dihapus.', 'Ya, Hapus!', 'warning', 'Menghapus Konfigurasi...')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-rose-600 hover:text-rose-800 font-semibold">Hapus</button>
+                                    <button type="submit" class="text-rose-600 hover:text-rose-800 font-semibold cursor-pointer">Hapus</button>
                                 </form>
                             </td>
                         </tr>
@@ -149,7 +149,7 @@
                 </button>
             </div>
 
-            <form action="{{ route('config.store') }}" method="POST" class="space-y-4 text-xs">
+            <form action="{{ route('config.store') }}" method="POST" @submit="submitConfigForm($event)" class="space-y-4 text-xs">
                 @csrf
                 <div>
                     <label class="block font-semibold mb-1">Mata Kuliah</label>
@@ -199,10 +199,10 @@
                 </div>
 
                 <div class="flex justify-end space-x-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-                    <button type="button" @click="showAddModal = false; editingConfig = null" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                    <button type="button" @click="showAddModal = false; editingConfig = null; showToast('Dibatalkan', 'Perubahan konfigurasi mata kuliah dibatalkan.', 'info', 1500)" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
+                    <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
                         Simpan Konfigurasi
                     </button>
                 </div>
@@ -252,12 +252,76 @@ function configManager() {
             this.showAddModal = true;
         },
 
+        submitConfigForm(event) {
+            if (!this.formCourseId) {
+                event.preventDefault();
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Pilih Mata Kuliah',
+                    text: 'Silakan pilih mata kuliah terlebih dahulu.',
+                    confirmButtonText: 'OK',
+                    customClass: { confirmButton: 'swal2-confirm bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                });
+                return;
+            }
+            if (Number(this.formPracticumHours) === 0 && Number(this.formResponsiHours) === 0) {
+                const form = event.target;
+                if (form.dataset.swalConfirmed === 'true') return;
+                event.preventDefault();
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Durasi Praktikum & Responsi 0 Jam?',
+                    text: 'Anda mengatur jam praktikum dan responsi keduanya 0 jam. Mata kuliah ini tidak akan memiliki sesi praktikum maupun responsi.',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Tetap Simpan',
+                    cancelButtonText: 'Periksa Kembali',
+                    reverseButtons: true,
+                    customClass: {
+                        confirmButton: 'swal2-confirm bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold ml-2',
+                        cancelButton: 'swal2-cancel bg-slate-200 text-slate-700 px-5 py-2 rounded-lg font-semibold'
+                    }
+                }).then((res) => {
+                    if (res.isConfirmed) {
+                        form.dataset.swalConfirmed = 'true';
+                        showLoading('Menyimpan Konfigurasi...', 'Mohon tunggu sebentar');
+                        form.submit();
+                    }
+                });
+                return;
+            }
+            showLoading('Menyimpan Konfigurasi...', 'Mohon tunggu sebentar');
+        },
+
         async saveEnrollments() {
+            if (!this.sections || this.sections.length === 0) {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Belum Ada Seksi Kelas',
+                    text: 'Belum ada data seksi kelas pada periode ini untuk disimpan.',
+                    confirmButtonText: 'OK',
+                    customClass: { confirmButton: 'swal2-confirm bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                });
+                return;
+            }
+
+            const payload = [];
+            for (const sec of this.sections) {
+                const val = parseInt(this.enrollmentMap[sec.id], 10);
+                if (isNaN(val) || val < 1 || val > 100) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Jumlah Mahasiswa Tidak Valid',
+                        text: `Jumlah mahasiswa pada ${sec.course?.name || 'Mata Kuliah'} (Seksi ${sec.label}) harus berupa angka antara 1 sampai 100.`,
+                        confirmButtonText: 'Perbaiki',
+                        customClass: { confirmButton: 'swal2-confirm bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                    });
+                    return;
+                }
+                payload.push({ id: sec.id, enrollment: val });
+            }
+
             this.isSavingEnrollments = true;
-            const payload = Object.keys(this.enrollmentMap).map(id => ({
-                id: id,
-                enrollment: parseInt(this.enrollmentMap[id]) || 0
-            }));
+            showLoading('Menyimpan Enrollment...', 'Sedang memperbarui kapasitas mahasiswa per seksi...');
 
             try {
                 const res = await fetch("{{ route('config.enrollments') }}", {
@@ -270,15 +334,29 @@ function configManager() {
                 });
                 const data = await res.json();
                 this.isSavingEnrollments = false;
+                Swal.close();
                 if (data.success) {
-                    alert(data.message);
+                    showToast('Enrollment Tersimpan!', data.message || 'Data jumlah mahasiswa per seksi berhasil diperbarui.', 'success', 3000);
                 } else {
-                    alert('Gagal menyimpan enrollment.');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Menyimpan Enrollment',
+                        text: data.message || 'Gagal memperbarui data jumlah mahasiswa.',
+                        confirmButtonText: 'Tutup',
+                        customClass: { confirmButton: 'swal2-confirm bg-rose-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                    });
                 }
             } catch (err) {
                 this.isSavingEnrollments = false;
+                Swal.close();
                 console.error(err);
-                alert('Terjadi kesalahan jaringan.');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kesalahan Jaringan',
+                    text: 'Terjadi kesalahan jaringan saat menyimpan perubahan enrollment.',
+                    confirmButtonText: 'Tutup',
+                    customClass: { confirmButton: 'swal2-confirm bg-rose-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                });
             }
         }
     }

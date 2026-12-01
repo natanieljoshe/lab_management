@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Schedule;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClassSection;
+use App\Models\LabSession;
 use App\Models\Matkul as Course;
 use App\Models\MatkulConfig as CourseConfig;
 use App\Models\Period;
@@ -127,8 +128,20 @@ class CourseConfigController extends Controller
      */
     public function destroy(CourseConfig $config): RedirectResponse
     {
+        $periodId = $config->period_id;
+        $matkulId = $config->matkul_id;
+        $courseName = $config->course?->name ?? 'Mata Kuliah';
+
+        $sectionIds = ClassSection::where('period_id', $periodId)
+            ->where('matkul_id', $matkulId)
+            ->pluck('id');
+
+        if ($sectionIds->isNotEmpty()) {
+            LabSession::whereIn('class_section_id', $sectionIds)->delete();
+        }
+
         $config->delete();
 
-        return back()->with('success', 'Konfigurasi mata kuliah berhasil dihapus.');
+        return back()->with('success', "Konfigurasi praktikum/responsi '{$courseName}' berhasil dihapus.");
     }
 }
