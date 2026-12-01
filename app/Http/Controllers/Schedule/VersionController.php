@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LabSession;
 use App\Models\Period;
 use App\Models\Schedule as ScheduleVersion;
+use App\Services\Scheduling\ConstraintChecker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,10 @@ use Illuminate\View\View;
 
 class VersionController extends Controller
 {
+    protected const RESERVED_SLUGS = [
+        'login', 'logout', 'dev-login', 'booking', 'get', 'labs', 'helpdesk',
+        'admin', 'api', 'public-schedule', 'jadwal', 'processlogin', 'auth',
+    ];
     protected function getActivePeriod(): Period
     {
         $period = Period::where('active', true)->first();
@@ -57,40 +62,65 @@ class VersionController extends Controller
             'name' => 'required|string|max:100',
             'public_slug' => 'nullable|string|max:100|regex:/^[a-zA-Z0-9_\-]+$/',
             'is_published' => 'nullable|boolean',
+            'source_version_id' => 'nullable|string|exists:schedules,id',
         ]);
 
         $period = $this->getActivePeriod();
 
-        $activeSchedule = ScheduleVersion::where('period_id', $period->id)->where('is_active', true)->first();
-        $activeScheduleId = $activeSchedule?->id;
+        $sessions = [];
+        if (! empty($validated['source_version_id'])) {
+            $sourceVer = ScheduleVersion::where('id', $validated['source_version_id'])
+                ->where('period_id', $period->id)
+                ->first();
+            if ($sourceVer && ! empty($sourceVer->snapshot_json['sessions'])) {
+                $sessions = $sourceVer->snapshot_json['sessions'];
+            }
+        }
 
-        // Capture all lab sessions with related sections and courses
-        $sessions = LabSession::where('schedule_id', $activeScheduleId)
-            ->with(['section.course', 'room'])
-            ->get()
-            ->map(fn ($s) => [
-                'id' => $s->id,
-                'class_section_id' => $s->class_section_id,
-                'session_type' => $s->session_type,
-                'type' => $s->type,
-                'duration_min' => $s->duration_min,
-                'day_of_week' => $s->day_of_week,
-                'day' => $s->day,
-                'start_min' => $s->start_min,
-                'end_min' => $s->end_min,
-                'lab_id' => $s->lab_id,
-                'room_id' => $s->lab_id,
-                'status' => $s->status,
-                'unscheduled_reason' => $s->unscheduled_reason,
-                'is_locked' => $s->is_locked,
-                'is_manual_placed' => $s->is_manual_placed,
-            ])
-            ->all();
+        if (empty($sessions)) {
+            $activeSchedule = ScheduleVersion::where('period_id', $period->id)->where('is_active', true)->first();
+            $activeScheduleId = $activeSchedule?->id;
+
+            // Capture all lab sessions with related sections and courses
+            $sessions = LabSession::where('schedule_id', $activeScheduleId)
+                ->with(['section.course', 'room'])
+                ->get()
+                ->map(fn ($s) => [
+                    'id' => $s->id,
+                    'class_section_id' => $s->class_section_id,
+                    'session_type' => $s->session_type,
+                    'type' => $s->type,
+                    'duration_min' => $s->duration_min,
+                    'day_of_week' => $s->day_of_week,
+                    'day' => $s->day,
+                    'start_min' => $s->start_min,
+                    'end_min' => $s->end_min,
+                    'lab_id' => $s->lab_id,
+                    'room_id' => $s->lab_id,
+                    'status' => $s->status,
+                    'unscheduled_reason' => $s->unscheduled_reason,
+                    'is_locked' => $s->is_locked,
+                    'is_manual_placed' => $s->is_manual_placed,
+                ])
+                ->all();
+        }
 
         $isPublished = ! empty($validated['is_published']);
         $slug = $validated['public_slug'] ?? null;
         if (! empty($slug)) {
             $slug = Str::slug($slug);
+            if (in_array(strtolower($slug), self::RESERVED_SLUGS, true)) {
+                $msg = "Slug '{$slug}' tidak dapat digunakan karena merupakan nama sistem.";
+                return $request->wantsJson()
+                    ? response()->json(['success' => false, 'message' => $msg], 422)
+                    : back()->with('error', $msg);
+            }
+            if (ScheduleVersion::whereJsonContains('snapshot_json->public_slug', $slug)->exists()) {
+                $msg = "Slug link publik '/{$slug}' sudah digunakan oleh draft lain.";
+                return $request->wantsJson()
+                    ? response()->json(['success' => false, 'message' => $msg], 422)
+                    : back()->with('error', $msg);
+            }
         } elseif ($isPublished) {
             $baseSlug = Str::slug($period->name);
             $slug = $baseSlug;
@@ -170,11 +200,27 @@ class VersionController extends Controller
             'public_slug' => 'required|string|max:100|regex:/^[a-zA-Z0-9_\-]+$/',
         ]);
 
+        $slug = Str::slug($validated['public_slug']);
+        if (empty($slug)) {
+            return back()->with('error', 'Format slug link publik tidak valid.');
+        }
+
+        if (in_array(strtolower($slug), self::RESERVED_SLUGS, true)) {
+            return back()->with('error', "Slug '/{$slug}' tidak dapat digunakan karena merupakan alamat sistem.");
+        }
+
+        $duplicate = ScheduleVersion::where('id', '!=', $version->id)
+            ->whereJsonContains('snapshot_json->public_slug', $slug)
+            ->exists();
+
+        if ($duplicate) {
+            return back()->with('error', "Slug link publik '/{$slug}' sudah digunakan oleh draft jadwal lain.");
+        }
+
         if (! empty($validated['name'])) {
             $version->name = $validated['name'];
         }
 
-        $slug = Str::slug($validated['public_slug']);
         $snapshot = $version->snapshot_json ?? [];
         $snapshot['public_slug'] = $slug;
         $version->snapshot_json = $snapshot;

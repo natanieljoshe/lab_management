@@ -15,6 +15,7 @@
             </div>
             <div>
                 <a href="{{ route('public.schedule') }}" target="_blank"
+                   onclick="showToast('Membuka Portal Publik', 'Membuka tampilan jadwal publik di tab baru...', 'info', 2000)"
                    class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 transition">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                     <span>Buka Public View Default</span>
@@ -68,9 +69,14 @@
                                 @if($ver->public_slug)
                                     <div class="flex items-center space-x-1.5">
                                         <a href="{{ url('/' . $ver->public_slug) }}" target="_blank"
+                                           onclick="showToast('Membuka Link Publik', 'Membuka /{{ addslashes($ver->public_slug) }} di tab baru...', 'info', 2000)"
                                            class="font-mono text-xs font-semibold {{ $ver->is_published ? 'text-indigo-600 hover:text-indigo-800 underline' : 'text-slate-400 line-through' }}">
                                             /{{ $ver->public_slug }}
                                         </a>
+                                        <button type="button" @click="copyPublicLink('{{ url('/' . $ver->public_slug) }}')"
+                                                class="text-slate-400 hover:text-emerald-600 p-0.5 transition cursor-pointer" title="Salin Link Publik">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                        </button>
                                         <button @click="openEditSlugModal({{ json_encode(['id' => $ver->id, 'name' => $ver->name, 'slug' => $ver->public_slug]) }})" 
                                                 class="text-slate-400 hover:text-indigo-600 p-0.5 transition cursor-pointer" title="Ubah Slug Link">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
@@ -90,6 +96,7 @@
                                 <div class="flex items-center justify-end space-x-2">
                                     <!-- Edit Draft in Grid -->
                                     <a href="{{ route('schedule.index', ['version_id' => $ver->id, 'mode' => 'edit']) }}" 
+                                       onclick="showLoading('Membuka Editor Draft...', 'Memuat draft {{ addslashes($ver->name) }} di grid jadwal...')"
                                        class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 transition flex items-center space-x-1"
                                        title="Edit Draft Ini di Grid Jadwal">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
@@ -99,6 +106,7 @@
                                     <!-- Public View Button for this version -->
                                     @if($ver->public_slug)
                                         <a href="{{ url('/' . $ver->public_slug) }}" target="_blank" 
+                                           onclick="showToast('Membuka Tampilan Publik', 'Membuka draft {{ addslashes($ver->name) }} di tab baru...', 'info', 2000)"
                                            class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition flex items-center space-x-1"
                                            title="Buka Tampilan Publik Draft Ini">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
@@ -107,7 +115,8 @@
                                     @endif
 
                                     <!-- Toggle Publish Status (Aktif / Tidak Aktif) -->
-                                    <form action="{{ route('versions.toggle_publish', $ver) }}" method="POST" class="inline">
+                                    <form action="{{ route('versions.toggle_publish', $ver) }}" method="POST" class="inline"
+                                          onsubmit="return confirmFormSwal(event, '{{ $ver->is_published ? 'Nonaktifkan Link Publik?' : 'Aktifkan Link Publik?' }}', '{{ $ver->is_published ? 'Mahasiswa tidak akan bisa mengakses link publik draft ' . addslashes($ver->name) . '.' : 'Draft jadwal ' . addslashes($ver->name) . ' akan dipublikasikan dan dapat diakses mahasiswa.' }}', 'Ya, {{ $ver->is_published ? 'Nonaktifkan' : 'Aktifkan' }}!', '{{ $ver->is_published ? 'warning' : 'question' }}', 'Memperbarui Status Publik...')">
                                         @csrf
                                         <button type="submit" 
                                                 class="px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer {{ $ver->is_published ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100' }}">
@@ -117,7 +126,7 @@
 
                                     <!-- Restore Version -->
                                     <form action="{{ route('versions.restore', $ver) }}" method="POST" class="inline" 
-                                          onsubmit="return confirm('Pulihkan jadwal ke draft {{ $ver->name }}? Perubahan yang belum disimpan pada jadwal utama akan ditimpa.')">
+                                          onsubmit="return confirmFormSwal(event, 'Pulihkan Jadwal ke Draft Ini?', 'Jadwal utama periode aktif akan ditimpa dengan isi draft {{ addslashes($ver->name) }}. Perubahan yang belum disimpan akan terganti.', 'Ya, Pulihkan!', 'warning', 'Memulihkan Jadwal...')">
                                         @csrf
                                         <button type="submit" class="px-2 py-1 text-slate-600 hover:text-indigo-600 text-xs font-semibold transition cursor-pointer" title="Pulihkan ke Jadwal Utama">
                                             Pulihkan
@@ -125,7 +134,8 @@
                                     </form>
 
                                     <!-- Delete Version -->
-                                    <form action="{{ route('versions.destroy', $ver) }}" method="POST" class="inline" onsubmit="return confirm('Hapus draft {{ $ver->name }}?')">
+                                    <form action="{{ route('versions.destroy', $ver) }}" method="POST" class="inline"
+                                          onsubmit="return confirmFormSwal(event, 'Hapus Draft Jadwal?', 'Draft {{ addslashes($ver->name) }} akan dihapus secara permanen.', 'Ya, Hapus!', 'warning', 'Menghapus Draft...')">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="px-2 py-1 text-rose-500 hover:text-rose-700 text-xs font-semibold transition cursor-pointer" title="Hapus Draft">
@@ -160,7 +170,7 @@
                 </button>
             </div>
 
-            <form :action="'{{ url('/admin/academics-schedule/versions') }}/' + slugForm.id + '/slug'" method="POST" class="space-y-4 text-xs">
+            <form :action="'{{ url('/admin/academics-schedule/versions') }}/' + slugForm.id + '/slug'" method="POST" @submit="submitSlugForm($event)" class="space-y-4 text-xs">
                 @csrf
                 @method('PUT')
                 <div>
@@ -184,7 +194,7 @@
                 </div>
 
                 <div class="flex justify-end space-x-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                    <button type="button" @click="showSlugModal = false" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer">
+                    <button type="button" @click="showSlugModal = false; showToast('Dibatalkan', 'Perubahan nama/slug draft dibatalkan.', 'info', 1500)" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer">
                         Batal
                     </button>
                     <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
@@ -211,6 +221,46 @@ function versionManager() {
         openEditSlugModal(data) {
             this.slugForm = { ...data };
             this.showSlugModal = true;
+        },
+
+        copyPublicLink(url) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => {
+                    showToast('Link Disalin!', 'Link publik berhasil disalin ke clipboard.', 'success', 2000);
+                }).catch(() => {
+                    showToast('Link Publik', url, 'info', 3500);
+                });
+            } else {
+                showToast('Link Publik', url, 'info', 3500);
+            }
+        },
+
+        submitSlugForm(event) {
+            const name = (this.slugForm.name || '').trim();
+            const slug = (this.slugForm.slug || '').trim();
+            if (!name) {
+                event.preventDefault();
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Nama Draft Kosong',
+                    text: 'Silakan isi nama draft jadwal terlebih dahulu.',
+                    confirmButtonText: 'OK',
+                    customClass: { confirmButton: 'swal2-confirm bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                });
+                return;
+            }
+            if (!slug || !/^[a-zA-Z0-9_\-]+$/.test(slug)) {
+                event.preventDefault();
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Format Slug Tidak Valid',
+                    text: 'Slug link publik hanya boleh berisi huruf, angka, tanda strip (-), atau garis bawah (_).',
+                    confirmButtonText: 'Perbaiki',
+                    customClass: { confirmButton: 'swal2-confirm bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                });
+                return;
+            }
+            showLoading('Menyimpan Perubahan...', 'Mohon tunggu sebentar');
         }
     };
 }
