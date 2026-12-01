@@ -1488,19 +1488,30 @@
                             const deskId = draggingElement.dataset.deskId;
                             const newLocation = zone.dataset.location;
                             const labId = labSelector.value;
-                            const originalDesks = JSON.parse(JSON.stringify(desks));
                             const movingDesk = desks.find(d => d.id == deskId);
+                            if (!movingDesk || movingDesk.location === newLocation) return;
+
                             const targetDesk = desks.find(d => d.location === newLocation);
+                            const movingDeskOldLocation = movingDesk.location;
+                            const targetDeskOldLocation = targetDesk ? targetDesk.location : null;
+
                             if (targetDesk) {
-                                const movingDeskOldLocation = movingDesk.location;
                                 movingDesk.location = newLocation;
                                 targetDesk.location = movingDeskOldLocation;
                             } else {
                                 movingDesk.location = newLocation;
                             }
+
+                            // Optimistic UI update immediately without blocking modal or deep-cloning all desks
                             renderDeskGrid(true);
-                            showLoading('Memindahkan Meja...');
+
                             try {
+                                const payload = { location: newLocation };
+                                if (targetDesk) {
+                                    payload.swap_desk_id = targetDesk.id;
+                                    payload.swap_location = movingDeskOldLocation;
+                                }
+
                                 const response = await fetch(
                                     `/admin/labs/${labId}/desks/update/location/${deskId}`, {
                                     method: 'POST',
@@ -1509,13 +1520,10 @@
                                         'X-CSRF-TOKEN': csrfToken,
                                         'Accept': 'application/json',
                                     },
-                                    body: JSON.stringify({
-                                        location: newLocation
-                                    })
+                                    body: JSON.stringify(payload)
                                 });
                                 if (!response.ok) throw new Error('Server response was not ok.');
                                 const data = await response.json();
-                                hideLoading();
                                 if (data.success) {
                                     showToast('Berhasil', data.message ||
                                         `Posisi meja berhasil diperbarui.`, 'success');
@@ -1524,9 +1532,11 @@
                                         'Gagal memperbarui posisi meja.');
                                 }
                             } catch (error) {
-                                hideLoading();
                                 console.error('Error updating desk location:', error);
-                                desks = originalDesks;
+                                movingDesk.location = movingDeskOldLocation;
+                                if (targetDesk) {
+                                    targetDesk.location = targetDeskOldLocation;
+                                }
                                 renderDeskGrid(true);
                                 Swal.fire({
                                     icon: 'error',

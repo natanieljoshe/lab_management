@@ -18,6 +18,8 @@ class DesksController extends Controller
     {
         $request->validate([
             'location' => 'required|string|max:10',
+            'swap_desk_id' => 'nullable|string|exists:desks,id',
+            'swap_location' => 'nullable|string|max:10',
         ]);
 
         if (!$desk) {
@@ -33,10 +35,22 @@ class DesksController extends Controller
                 'message' => 'Meja ini bukan milik laboratorium tersebut. Mohon muat ulang halaman ini.'
             ], 403);
         }
-        $message = 'Posisi meja berhasil diperbarui dari ' . $desk->location . ' ke ' . $request->input('location');
 
-        $desk->location = $request->input('location');
-        $desk->save();
+        $oldLocation = $desk->location;
+        $newLocation = $request->input('location');
+
+        DB::transaction(function () use ($request, $lab, $desk, $oldLocation, $newLocation) {
+            $desk->location = $newLocation;
+            $desk->save();
+
+            if ($request->filled('swap_desk_id')) {
+                Desks::where('id', $request->input('swap_desk_id'))
+                    ->where('lab_id', $lab->id)
+                    ->update(['location' => $request->input('swap_location', $oldLocation)]);
+            }
+        });
+
+        $message = 'Posisi meja berhasil diperbarui dari ' . $oldLocation . ' ke ' . $newLocation;
 
         return response()->json([
             'success' => true,
