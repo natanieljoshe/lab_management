@@ -12,15 +12,15 @@
         <div class="flex flex-wrap items-center gap-3">
             <!-- Day Selector Tabs -->
             <div class="flex items-center space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-                <button @click="activeDay = 'all'" 
-                        class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center space-x-1.5"
+                <button @click="selectDay('all')" 
+                        class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center space-x-1.5 cursor-pointer"
                         :class="activeDay === 'all' ? 'bg-indigo-600 text-white shadow-sm font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
                     <span>Semua Hari</span>
                 </button>
                 <template x-for="day in days" :key="day">
-                    <button @click="activeDay = day" 
-                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition"
+                    <button @click="selectDay(day)" 
+                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
                             :class="activeDay === day ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'"
                             x-text="day">
                     </button>
@@ -30,7 +30,7 @@
             <!-- Draft Version Switcher -->
             <div class="flex items-center space-x-1.5">
                 <span class="text-xs font-bold text-slate-500 uppercase tracking-wider hidden md:inline">Draft / Versi:</span>
-                <select onchange="window.location.href = this.value" 
+                <select onchange="showLoading('Memuat Jadwal...', 'Sedang beralih versi jadwal...'); window.location.href = this.value" 
                         class="text-xs font-semibold py-1.5 pl-3 pr-8 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-indigo-500 focus:border-indigo-500 cursor-pointer shadow-sm">
                     <option value="{{ route('schedule.index') }}" {{ !$selectedVersion ? 'selected' : '' }}>
                         🌟 Mode Baru / Jadwal Utama (Live)
@@ -46,6 +46,7 @@
                     @endif
                 </select>
                 <a href="{{ route('versions.index') }}" 
+                   @click="showLoading('Membuka Draft Jadwal...', 'Mohon tunggu sebentar...')"
                    class="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" 
                    title="Kelola Daftar Draft Jadwal">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
@@ -58,6 +59,7 @@
             <!-- Edit Draft Button (when viewing draft in read-only mode) -->
             @if($isDraftMode && !$isEditMode)
                 <a href="{{ route('schedule.index', ['version_id' => $selectedVersion->id, 'mode' => 'edit']) }}" 
+                   @click="showLoading('Membuka Mode Edit Draft...', 'Mohon tunggu sebentar...')"
                    class="inline-flex items-center px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
                     <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                     <span>Edit Draft Ini</span>
@@ -66,26 +68,26 @@
 
             @if(!$isDraftMode || $isEditMode)
                 <button @click="runGenerate()" :disabled="isLoading" 
-                        class="inline-flex items-center px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition disabled:opacity-50">
+                        class="inline-flex items-center px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition disabled:opacity-50 cursor-pointer">
                     <svg x-show="!isLoading" class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                     <svg x-show="isLoading" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
                     <span x-text="isLoading ? 'Menjadwalkan...' : 'Generate Otomatis'"></span>
                 </button>
 
-                <button @click="showResetModal = true" 
-                        class="inline-flex items-center px-3.5 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-sm transition">
+                <button @click="confirmResetSchedule()" 
+                        class="inline-flex items-center px-3.5 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-sm transition cursor-pointer">
                     <svg class="w-4 h-4 mr-1.5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                     Reset
                 </button>
             @endif
 
             <button @click="showSaveVersionModal = true" 
-                    class="inline-flex items-center px-3.5 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-sm transition">
+                    class="inline-flex items-center px-3.5 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-sm transition cursor-pointer">
                 <svg class="w-4 h-4 mr-1.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
                 <span>Simpan Versi</span>
             </button>
 
-            <button @click="showUnscheduledPanel = !showUnscheduledPanel" 
+            <button @click="toggleUnscheduledPanel()" 
                     class="inline-flex items-center px-3.5 py-2 rounded-lg border text-xs font-semibold shadow-sm transition cursor-pointer"
                     :class="showUnscheduledPanel ? 'bg-rose-50 border-rose-300 text-rose-700 dark:bg-rose-950 dark:text-rose-300' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'">
                 <svg class="w-4 h-4 mr-1.5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
@@ -93,7 +95,7 @@
             </button>
 
             <button @click="togglePathPanel()" 
-                    class="inline-flex items-center px-3.5 py-2 rounded-lg border text-xs font-semibold shadow-sm transition"
+                    class="inline-flex items-center px-3.5 py-2 rounded-lg border text-xs font-semibold shadow-sm transition cursor-pointer"
                     :class="showPathPanel ? 'bg-indigo-50 border-indigo-400 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'">
                 <svg class="w-4 h-4 mr-1.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
                 Panel Path
@@ -118,11 +120,13 @@
                 </div>
                 <div class="flex items-center space-x-2">
                     <a href="{{ route('schedule.index', ['version_id' => $selectedVersion->id]) }}" 
+                       @click="showLoading('Memuat Pratinjau Draft...', 'Mohon tunggu sebentar...')"
                        class="inline-flex items-center px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 hover:bg-amber-100/50 text-xs font-semibold shadow-sm transition">
                         <svg class="w-3.5 h-3.5 mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                         <span>Selesai Edit (Pratinjau)</span>
                     </a>
                     <a href="{{ route('schedule.index') }}" 
+                       @click="showLoading('Memuat Jadwal Utama...', 'Mohon tunggu sebentar...')"
                        class="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition"
                        title="Beralih ke Jadwal Utama">
                         <span>✕ Mode Baru</span>
@@ -144,11 +148,13 @@
                 </div>
                 <div class="flex items-center space-x-2">
                     <a href="{{ route('schedule.index', ['version_id' => $selectedVersion->id, 'mode' => 'edit']) }}" 
+                       @click="showLoading('Membuka Mode Edit Draft...', 'Mohon tunggu sebentar...')"
                        class="inline-flex items-center px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
                         <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                         <span>Edit Draft Ini</span>
                     </a>
                     <a href="{{ route('schedule.index') }}" 
+                       @click="showLoading('Memuat Jadwal Utama...', 'Mohon tunggu sebentar...')"
                        class="inline-flex items-center px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 text-xs font-semibold transition"
                        title="Beralih ke Jadwal Utama">
                         <span>Mode Baru</span>
@@ -424,7 +430,7 @@
                           x-text="unscheduledSessions.length">
                     </span>
                     <!-- Button Tutup Section Belum Terjadwal -->
-                    <button @click="showUnscheduledPanel = false" 
+                    <button @click="toggleUnscheduledPanel()" 
                             class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                             title="Tutup Section Belum Terjadwal">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -453,7 +459,7 @@
                         </div>
                         <div class="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
                             <span>Durasi: <strong x-text="item.duration_min + ' menit'"></strong></span>
-                            <span>Mhs: <strong x-text="item.section.enrollment"></strong></span>
+                            <span>Mhs: <strong x-text="item.section?.enrollment || 0"></strong></span>
                         </div>
                         <template x-if="item.unscheduled_reason">
                             <div class="mt-2 text-[10px] text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 p-1.5 rounded border border-rose-200 dark:border-rose-900/50 flex items-start space-x-1">
@@ -482,20 +488,20 @@
                     <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
                     <span>Analisis Path Mahasiswa</span>
                 </h3>
-                <button @click="showPathPanel = false" class="text-slate-400 hover:text-slate-600">
+                <button @click="togglePathPanel()" class="text-slate-400 hover:text-slate-600 cursor-pointer">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
 
             <!-- Path Tabs: Semester & Custom -->
             <div class="flex border-b border-slate-200 dark:border-slate-800 text-xs font-medium flex-shrink-0">
-                <button @click="pathTab = 'semesters'" 
-                        class="flex-1 py-2.5 text-center border-b-2 transition"
+                <button @click="pathTab = 'semesters'; showToast('Tab Path Semester', 'Menampilkan analisis path per semester.', 'info', 1400)" 
+                        class="flex-1 py-2.5 text-center border-b-2 transition cursor-pointer"
                         :class="pathTab === 'semesters' ? 'border-indigo-600 text-indigo-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'">
                     Path per Semester
                 </button>
-                <button @click="pathTab = 'custom'" 
-                        class="flex-1 py-2.5 text-center border-b-2 transition"
+                <button @click="pathTab = 'custom'; showToast('Tab Path Kustom', 'Menampilkan simulator kombinasi path kustom.', 'info', 1400)" 
+                        class="flex-1 py-2.5 text-center border-b-2 transition cursor-pointer"
                         :class="pathTab === 'custom' ? 'border-indigo-600 text-indigo-600 font-bold' : 'border-transparent text-slate-500 hover:text-slate-700'">
                     Path Kustom
                 </button>
@@ -506,11 +512,11 @@
                 <!-- Semester Paths Tab -->
                 <template x-if="pathTab === 'semesters'">
                     <div class="space-y-4">
-                        <div class="flex items-center space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
-                            <template x-for="sem in [1, 3, 5, 7]" :key="sem">
-                                <button @click="loadPaths(sem)" 
-                                        class="flex-1 py-1.5 rounded text-xs font-semibold transition"
-                                        :class="selectedSemester === sem ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'"
+                        <div class="grid grid-cols-4 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+                            <template x-for="sem in [1, 2, 3, 4, 5, 6, 7, 8]" :key="sem">
+                                <button @click="loadPaths(sem, true)" 
+                                        class="py-1.5 rounded text-xs font-semibold transition cursor-pointer"
+                                        :class="selectedSemester === sem ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'"
                                         x-text="'Sem ' + sem">
                                 </button>
                             </template>
@@ -556,12 +562,16 @@
                     <div class="space-y-4 text-xs">
                         <div>
                             <label class="block font-semibold mb-1">Semester</label>
-                            <select x-model.number="customPathSemester" @change="onCustomSemesterChange()"
+                            <select x-model.number="customPathSemester" @change="onCustomSemesterChange(true)"
                                     class="w-full text-xs rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800">
                                 <option value="1">Semester 1</option>
+                                <option value="2">Semester 2</option>
                                 <option value="3">Semester 3</option>
+                                <option value="4">Semester 4</option>
                                 <option value="5">Semester 5</option>
+                                <option value="6">Semester 6</option>
                                 <option value="7">Semester 7</option>
+                                <option value="8">Semester 8</option>
                             </select>
                         </div>
 
@@ -705,12 +715,12 @@
                        class="w-full text-xs rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800">
             </div>
             <div class="flex justify-end space-x-2 pt-2">
-                <button @click="showSaveVersionModal = false" 
-                        class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100">
+                <button @click="showSaveVersionModal = false; showToast('Dibatalkan', 'Penyimpanan versi draft dibatalkan.', 'info', 1500)" 
+                        class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 cursor-pointer">
                     Batal
                 </button>
                 <button @click="saveVersion()" 
-                        class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow">
+                        class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow cursor-pointer">
                     Simpan
                 </button>
             </div>
@@ -760,8 +770,8 @@
             </template>
 
             <div class="flex justify-end pt-2">
-                <button @click="showSummaryModal = false; window.location.reload()" 
-                        class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow">
+                <button @click="showSummaryModal = false; showLoading('Memperbarui Grid...', 'Memuat ulang tampilan jadwal...'); window.location.reload()" 
+                        class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow cursor-pointer">
                     Tutup & Perbarui Grid
                 </button>
             </div>
@@ -835,8 +845,31 @@ function scheduleManager() {
         customPathName: '',
 
         init() {
-            this.loadPaths(1);
-            this.onCustomSemesterChange();
+            const defaultSem = {{ strtoupper($period->semester ?? 'GASAL') === 'GENAP' ? 2 : 1 }};
+            this.selectedSemester = defaultSem;
+            this.customPathSemester = defaultSem;
+            this.loadPaths(defaultSem, false);
+            this.onCustomSemesterChange(false);
+        },
+
+        selectDay(day) {
+            this.activeDay = day;
+            showToast(
+                'Filter Hari',
+                day === 'all' ? 'Menampilkan jadwal seluruh hari (Senin - Jumat).' : 'Menampilkan jadwal hari ' + day + '.',
+                'info',
+                1500
+            );
+        },
+
+        toggleUnscheduledPanel() {
+            this.showUnscheduledPanel = !this.showUnscheduledPanel;
+            showToast(
+                this.showUnscheduledPanel ? 'Panel Dibuka' : 'Panel Ditutup',
+                this.showUnscheduledPanel ? 'Menampilkan daftar sesi belum terjadwal.' : 'Panel sesi belum terjadwal disembunyikan.',
+                'info',
+                1500
+            );
         },
 
         get displayDays() {
@@ -872,6 +905,7 @@ function scheduleManager() {
         resetDimensions() {
             this.colWidths = {};
             this.rowHeights = {};
+            showToast('Ukuran Direset', 'Ukuran kolom dan baris dikembalikan ke ukuran semula.', 'success', 2000);
         },
 
         startColResize(e, roomId) {
@@ -1003,7 +1037,7 @@ function scheduleManager() {
             // Quick client-side check
             const duration = this.draggedSession.duration_min;
             const targetEnd = slot.start + duration;
-            const isValid = (this.draggedSession.section.enrollment <= room.capacity);
+            const isValid = ((this.draggedSession.section?.enrollment || 0) <= room.capacity);
 
             this.dragOverCell = {
                 day: day,
@@ -1042,11 +1076,14 @@ function scheduleManager() {
         async submitPlacement(override = false) {
             if (!this.pendingPlacement) return;
 
+            showLoading('Menempatkan Sesi...', 'Memvalidasi dan menyimpan penempatan jadwal...');
+
             try {
                 const res = await fetch("{{ route('api.schedule.placement') }}", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
                     body: JSON.stringify({
@@ -1057,19 +1094,40 @@ function scheduleManager() {
                 });
 
                 const data = await res.json();
+                Swal.close();
 
                 if (res.ok && data.success) {
                     this.showOverrideModal = false;
-                    window.location.reload();
+                    const msg = data.message || 'Sesi berhasil ditempatkan.';
+                    window.queueToastAfterReload('Berhasil!', msg, 'success');
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil Ditempatkan!',
+                        text: msg,
+                        timer: 1200,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.location.reload();
+                    });
                 } else if (res.status === 422 && data.can_override) {
-                    this.pendingViolations = data.violations;
+                    this.pendingViolations = data.violations || [];
                     this.showOverrideModal = true;
+                    showToast('Peringatan Aturan', 'Penempatan melanggar aturan, konfirmasi diperlukan.', 'warning', 2500);
                 } else {
-                    alert(data.message || 'Gagal menempatkan sesi.');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Menempatkan Sesi',
+                        text: data.message || 'Penempatan tidak dapat dilakukan.'
+                    });
                 }
             } catch (err) {
+                Swal.close();
                 console.error(err);
-                alert('Terjadi kesalahan jaringan.');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kesalahan Jaringan',
+                    text: 'Terjadi kesalahan jaringan saat menempatkan sesi.'
+                });
             }
         },
 
@@ -1081,6 +1139,7 @@ function scheduleManager() {
             this.showOverrideModal = false;
             this.pendingPlacement = null;
             this.pendingViolations = [];
+            showToast('Dibatalkan', 'Penempatan sesi dibatalkan.', 'info', 1800);
         },
 
         // Drop to Unscheduled Panel
@@ -1103,36 +1162,70 @@ function scheduleManager() {
             const isPlaced = (this.draggedSession.status === 'placed' || this.draggedSession.status === 'SCHEDULED');
             if (!isPlaced) return;
 
+            const sessionId = this.draggedSession.id;
+            this.draggedSession = null;
+
+            showLoading('Membatalkan Penempatan...', 'Mengembalikan sesi ke daftar belum terjadwal...');
+
             try {
                 const res = await fetch("{{ route('api.schedule.unplace') }}", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
                     body: JSON.stringify({ 
-                        session_id: this.draggedSession.id,
+                        session_id: sessionId,
                         version_id: this.selectedVersionId
                     })
                 });
 
-                if (res.ok) {
-                    window.location.reload();
+                const data = await res.json();
+                Swal.close();
+
+                if (res.ok && data.success) {
+                    const msg = data.message || 'Sesi dikembalikan ke daftar belum terjadwal.';
+                    window.queueToastAfterReload('Berhasil!', msg, 'info');
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Sesi Dibatalkan',
+                        text: msg,
+                        timer: 1200,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Membatalkan Sesi',
+                        text: data.message || 'Gagal mengembalikan sesi ke daftar belum terjadwal.'
+                    });
                 }
             } catch (err) {
+                Swal.close();
                 console.error(err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kesalahan Jaringan',
+                    text: 'Terjadi kesalahan jaringan saat membatalkan penempatan sesi.'
+                });
             }
-            this.draggedSession = null;
         },
 
         // Lock Toggle
         async toggleLock(session) {
-            if (!this.canEdit) return;
+            if (!this.canEdit) {
+                showToast('Mode Pratinjau', 'Klik "Edit Draft Ini" untuk mengunci atau membuka kunci sesi.', 'warning', 2500);
+                return;
+            }
             try {
                 const res = await fetch("{{ route('api.schedule.toggle_lock') }}", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
                     body: JSON.stringify({ 
@@ -1141,92 +1234,256 @@ function scheduleManager() {
                     })
                 });
                 const data = await res.json();
-                if (data.success) {
+                if (res.ok && data.success) {
                     session.is_locked = data.is_locked;
+                    showToast(
+                        data.is_locked ? 'Sesi Dikunci 🔒' : 'Kunci Sesi Dibuka 🔓',
+                        data.message || (data.is_locked ? 'Sesi tidak akan bergeser saat generate/reset.' : 'Sesi kini dapat digeser kembali.'),
+                        'success',
+                        2200
+                    );
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Mengubah Kunci',
+                        text: data.message || 'Gagal mengubah status kunci sesi.'
+                    });
                 }
             } catch (err) {
                 console.error(err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kesalahan Jaringan',
+                    text: 'Gagal menghubungi server untuk mengubah kunci sesi.'
+                });
             }
         },
 
         // Generate
         async runGenerate() {
+            const confirmResult = await Swal.fire({
+                title: 'Generate Jadwal Otomatis?',
+                text: 'Sistem akan menyusun penempatan jadwal praktikum & responsi secara otomatis untuk seluruh sesi yang belum terkunci.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Generate Otomatis!',
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            });
+
+            if (!confirmResult.isConfirmed) {
+                showToast('Dibatalkan', 'Proses generate otomatis dibatalkan.', 'info', 1500);
+                return;
+            }
+
             this.isLoading = true;
+            showLoading('Menjadwalkan Otomatis...', 'Mohon tunggu, sedang menghitung penempatan jadwal terbaik...');
+
             try {
                 const res = await fetch("{{ route('api.schedule.generate') }}", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    }
+                    },
+                    body: JSON.stringify({
+                        version_id: this.selectedVersionId
+                    })
                 });
                 const data = await res.json();
                 this.isLoading = false;
-                if (data.success) {
+                Swal.close();
+
+                if (res.ok && data.success) {
                     this.generateSummary = data.summary;
                     this.showSummaryModal = true;
+                    showToast('Generate Berhasil!', data.message || 'Jadwal otomatis berhasil disusun.', 'success', 3500);
                 } else {
-                    alert('Gagal generate jadwal: ' + data.message);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Generate Jadwal',
+                        text: data.message || 'Terjadi kesalahan saat men-generate jadwal.'
+                    });
                 }
             } catch (err) {
                 this.isLoading = false;
+                Swal.close();
                 console.error(err);
-                alert('Terjadi kesalahan jaringan.');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kesalahan Jaringan',
+                    text: 'Terjadi kesalahan jaringan saat menghubungi server.'
+                });
             }
         },
 
-        // Reset
+        // Reset Confirmation & Execution
+        async confirmResetSchedule() {
+            const confirmResult = await Swal.fire({
+                title: 'Reset Jadwal?',
+                text: 'Semua sesi otomatis yang belum dikunci akan dikembalikan ke panel "Belum Terjadwal". Sesi terkunci dan sesi manual tidak akan terhapus.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Reset Jadwal!',
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            });
+
+            if (!confirmResult.isConfirmed) {
+                showToast('Dibatalkan', 'Reset jadwal dibatalkan.', 'info', 1500);
+                return;
+            }
+
+            await this.runReset();
+        },
+
         async runReset() {
             this.showResetModal = false;
+            showLoading('Mereset Jadwal...', 'Mengembalikan sesi otomatis ke daftar belum terjadwal...');
+
             try {
                 const res = await fetch("{{ route('api.schedule.reset') }}", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    }
+                    },
+                    body: JSON.stringify({
+                        version_id: this.selectedVersionId
+                    })
                 });
-                if (res.ok) {
-                    window.location.reload();
+                const data = await res.json();
+                Swal.close();
+
+                if (res.ok && data.success) {
+                    const msg = data.message || 'Jadwal berhasil direset.';
+                    window.queueToastAfterReload('Berhasil Direset!', msg, 'success');
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil Direset!',
+                        text: msg,
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Mereset Jadwal',
+                        text: data.message || 'Terjadi kesalahan saat mereset jadwal.'
+                    });
                 }
             } catch (err) {
+                Swal.close();
                 console.error(err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kesalahan Jaringan',
+                    text: 'Terjadi kesalahan jaringan saat mereset jadwal.'
+                });
             }
         },
 
         // Save Version
         async saveVersion() {
-            if (!this.versionName) return;
+            if (!this.versionName || !this.versionName.trim()) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Nama Versi Kosong',
+                    text: 'Silakan masukkan nama versi / draft terlebih dahulu!'
+                });
+                return;
+            }
+
+            showLoading('Menyimpan Versi Draft...', 'Sedang menyimpan snapshot jadwal...');
+
             try {
                 const res = await fetch("{{ route('versions.store') }}", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
-                    body: JSON.stringify({ name: this.versionName })
+                    body: JSON.stringify({
+                        name: this.versionName.trim(),
+                        source_version_id: this.selectedVersionId
+                    })
                 });
                 const data = await res.json();
-                this.showSaveVersionModal = false;
-                this.versionName = '';
-                alert(data.message);
+                Swal.close();
+
+                if (res.ok && data.success) {
+                    this.showSaveVersionModal = false;
+                    this.versionName = '';
+                    const msg = data.message || 'Draft berhasil disimpan.';
+                    window.queueToastAfterReload('Draft Tersimpan!', msg, 'success');
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Draft Tersimpan!',
+                        text: msg,
+                        timer: 1600,
+                        showConfirmButton: true
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Menyimpan Draft',
+                        text: data.message || 'Pastikan nama versi valid dan belum digunakan.'
+                    });
+                }
             } catch (err) {
+                Swal.close();
                 console.error(err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kesalahan Jaringan',
+                    text: 'Terjadi kesalahan jaringan saat menyimpan draft.'
+                });
             }
         },
 
         // Path Panel
         togglePathPanel() {
             this.showPathPanel = !this.showPathPanel;
+            showToast(
+                this.showPathPanel ? 'Panel Path Dibuka' : 'Panel Path Ditutup',
+                this.showPathPanel ? 'Menampilkan analisis path mahasiswa.' : 'Panel analisis path mahasiswa disembunyikan.',
+                'info',
+                1500
+            );
         },
 
-        async loadPaths(semester) {
+        async loadPaths(semester, notifyUser = false) {
             this.selectedSemester = semester;
             try {
-                const res = await fetch(`{{ route('api.schedule.paths') }}?semester=${semester}`);
+                const res = await fetch(`{{ route('api.schedule.paths') }}?semester=${semester}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!res.ok) throw new Error('Gagal memuat data path');
                 this.currentPathsData = await res.json();
+                if (notifyUser) {
+                    showToast(
+                        'Path Semester ' + semester,
+                        'Ditemukan ' + (this.currentPathsData.is_capped ? '500+' : this.currentPathsData.total_paths) + ' kombinasi path valid.',
+                        this.currentPathsData.total_paths > 0 ? 'success' : 'warning',
+                        2000
+                    );
+                }
             } catch (err) {
                 console.error(err);
+                if (notifyUser) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Memuat Path',
+                        text: 'Terjadi kesalahan saat menghitung kombinasi path semester ' + semester + '.'
+                    });
+                }
             }
         },
 
@@ -1234,8 +1491,10 @@ function scheduleManager() {
             const secIds = path.sections.map(s => s.id);
             if (JSON.stringify(this.highlightedSections) === JSON.stringify(secIds)) {
                 this.highlightedSections = [];
+                showToast('Sorotan Dilepas', 'Sorotan kombinasi seksi pada grid telah dilepas.', 'info', 1500);
             } else {
                 this.highlightedSections = secIds;
+                showToast('Path Disorot', 'Menyorot ' + secIds.length + ' seksi mata kuliah pada grid jadwal.', 'info', 1800);
             }
         },
 
@@ -1245,11 +1504,13 @@ function scheduleManager() {
         },
 
         // Custom Path methods
-        async onCustomSemesterChange() {
+        async onCustomSemesterChange(notifyUser = false) {
             this.customSelectedSections = {};
             this.customPathEvalResult = null;
             try {
-                const res = await fetch(`{{ route('api.schedule.paths') }}?semester=${this.customPathSemester}`);
+                const res = await fetch(`{{ route('api.schedule.paths') }}?semester=${this.customPathSemester}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
                 const data = await res.json();
                 this.customPathCourses = (data.courses || []).map(c => {
                     const sections = this.classMeetings
@@ -1266,8 +1527,18 @@ function scheduleManager() {
                     }
                     return { id: c.id, name: c.name, sections: uniqueSecs };
                 });
+                if (notifyUser) {
+                    showToast('Semester ' + this.customPathSemester, 'Memuat daftar mata kuliah semester ' + this.customPathSemester + '.', 'info', 1500);
+                }
             } catch (err) {
                 console.error(err);
+                if (notifyUser) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Memuat Mata Kuliah',
+                        text: 'Gagal memuat daftar mata kuliah untuk semester ini.'
+                    });
+                }
             }
         },
 
@@ -1283,6 +1554,7 @@ function scheduleManager() {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
                     body: JSON.stringify({
@@ -1291,34 +1563,83 @@ function scheduleManager() {
                     })
                 });
                 this.customPathEvalResult = await res.json();
+                if (this.customPathEvalResult.valid) {
+                    showToast('Kombinasi Valid ✓', 'Tidak ada bentrok jadwal pada seksi yang dipilih.', 'success', 1800);
+                } else {
+                    showToast('Kombinasi Bentrok ✗', 'Terdapat bentrok jadwal pada kombinasi seksi yang dipilih.', 'warning', 2200);
+                }
             } catch (err) {
                 console.error(err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Evaluasi Path',
+                    text: 'Terjadi kesalahan saat mengevaluasi kombinasi seksi.'
+                });
             }
         },
 
         async saveCustomPath() {
-            if (!this.customPathName) return;
+            if (!this.customPathName || !this.customPathName.trim()) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Nama Path Kosong',
+                    text: 'Silakan beri nama untuk Path Kustom terlebih dahulu!'
+                });
+                return;
+            }
             const secIds = Object.values(this.customSelectedSections).filter(id => !!id);
+            if (secIds.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Seksi Belum Dipilih',
+                    text: 'Pilih minimal satu seksi mata kuliah terlebih dahulu!'
+                });
+                return;
+            }
+
+            showLoading('Menyimpan Path Kustom...', 'Mohon tunggu sebentar...');
+
             try {
                 const res = await fetch("{{ route('api.schedule.paths.custom') }}", {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
                     body: JSON.stringify({
                         semester: this.customPathSemester,
-                        name: this.customPathName,
+                        name: this.customPathName.trim(),
                         section_ids: secIds
                     })
                 });
                 const data = await res.json();
-                if (data.success) {
-                    alert('Path kustom berhasil disimpan!');
+                Swal.close();
+
+                if (res.ok && data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil Disimpan!',
+                        text: data.message || 'Path kustom berhasil disimpan!',
+                        timer: 2000,
+                        showConfirmButton: true
+                    });
                     this.customPathName = '';
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Menyimpan Path',
+                        text: data.message || 'Gagal menyimpan path kustom.'
+                    });
                 }
             } catch (err) {
+                Swal.close();
                 console.error(err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kesalahan Jaringan',
+                    text: 'Terjadi kesalahan jaringan saat menyimpan path kustom.'
+                });
             }
         }
     }

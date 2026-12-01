@@ -163,6 +163,9 @@ class ScheduleController extends Controller
 
         foreach ($rawSessions as $s) {
             $sec = $sections->get($s['class_section_id']);
+            if (! $sec || ! $sec->course) {
+                continue;
+            }
             $roomId = $s['lab_id'] ?? $s['room_id'] ?? null;
             $room = $roomsById->get($roomId);
             $dayName = $s['day'] ?? (isset($s['day_of_week']) ? [1=>'Senin',2=>'Selasa',3=>'Rabu',4=>'Kamis',5=>'Jumat',6=>'Sabtu',0=>'Minggu'][$s['day_of_week']] ?? null : null);
@@ -209,6 +212,15 @@ class ScheduleController extends Controller
         $schedule = $this->getActiveSchedule($period);
         $summary = $this->generator->generate($period, $schedule);
 
+        if ($request->filled('version_id')) {
+            $version = Schedule::where('id', $request->input('version_id'))
+                ->where('period_id', $period->id)
+                ->first();
+            if ($version) {
+                $this->syncScheduleToVersionSnapshot($schedule, $version);
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Jadwal otomatis berhasil digenerate.',
@@ -222,6 +234,47 @@ class ScheduleController extends Controller
     public function reset(Request $request): JsonResponse
     {
         $period = $this->getActivePeriod();
+
+        if ($request->filled('version_id')) {
+            $version = Schedule::where('id', $request->input('version_id'))
+                ->where('period_id', $period->id)
+                ->first();
+
+            if ($version) {
+                $snapshot = $version->snapshot_json ?? [];
+                $sessions = $snapshot['sessions'] ?? [];
+                $count = 0;
+
+                foreach ($sessions as $idx => $s) {
+                    $isLocked = ! empty($s['is_locked']);
+                    $isManual = ! empty($s['is_manual_placed']);
+                    $isPlaced = in_array(strtolower($s['status'] ?? ''), ['placed', 'scheduled']);
+
+                    if (! $isLocked && ! $isManual && $isPlaced) {
+                        $sessions[$idx]['status'] = 'UNSCHEDULED';
+                        $sessions[$idx]['lab_id'] = null;
+                        $sessions[$idx]['room_id'] = null;
+                        $sessions[$idx]['day'] = null;
+                        $sessions[$idx]['day_of_week'] = null;
+                        $sessions[$idx]['start_min'] = null;
+                        $sessions[$idx]['end_min'] = null;
+                        $sessions[$idx]['unscheduled_reason'] = 'Direset oleh admin';
+                        $count++;
+                    }
+                }
+
+                $snapshot['sessions'] = $sessions;
+                $snapshot['placed_count'] = count(array_filter($sessions, fn ($s) => in_array(strtolower($s['status'] ?? ''), ['placed', 'scheduled'])));
+                $version->snapshot_json = $snapshot;
+                $version->save();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => "{$count} sesi pada draft '{$version->name}' berhasil di-reset.",
+                ]);
+            }
+        }
+
         $schedule = $this->getActiveSchedule($period);
         $count = $this->generator->reset($period, $schedule);
 
@@ -229,6 +282,37 @@ class ScheduleController extends Controller
             'success' => true,
             'message' => "{$count} sesi jadwal berhasil di-reset.",
         ]);
+    }
+
+    protected function syncScheduleToVersionSnapshot(Schedule $activeSchedule, Schedule $version): void
+    {
+        $sessions = LabSession::where('schedule_id', $activeSchedule->id)
+            ->get()
+            ->map(fn ($s) => [
+                'id' => $s->id,
+                'class_section_id' => $s->class_section_id,
+                'session_type' => $s->session_type,
+                'type' => $s->type,
+                'duration_min' => $s->duration_min,
+                'day_of_week' => $s->day_of_week,
+                'day' => $s->day,
+                'start_min' => $s->start_min,
+                'end_min' => $s->end_min,
+                'lab_id' => $s->lab_id,
+                'room_id' => $s->lab_id,
+                'status' => $s->status,
+                'unscheduled_reason' => $s->unscheduled_reason,
+                'is_locked' => $s->is_locked,
+                'is_manual_placed' => $s->is_manual_placed,
+            ])
+            ->all();
+
+        $snapshot = $version->snapshot_json ?? [];
+        $snapshot['sessions'] = $sessions;
+        $snapshot['total_sessions'] = count($sessions);
+        $snapshot['placed_count'] = count(array_filter($sessions, fn ($s) => in_array(strtolower($s['status'] ?? ''), ['placed', 'scheduled'])));
+        $version->snapshot_json = $snapshot;
+        $version->save();
     }
 
     /**
@@ -266,6 +350,60 @@ class ScheduleController extends Controller
             }
 
             if ($foundIndex !== null) {
+                $targetSnap = $sessions[$foundIndex];
+                $section = ClassSection::with(['course', 'classMeetings'])->find($targetSnap['class_section_id']);
+                $violations = [];
+
+                if (! $room->is_active) {
+                    $violations[] = "Ruangan {$room->name} tidak aktif.";
+                }
+                if ($section && $section->enrollment > $room->capacity) {
+                    $violations[] = "Kapasitas ruangan ({$room->capacity}) tidak mencukupi untuk {$section->enrollment} mahasiswa (Kapasitas kurang).";
+                }
+                if ($this->slotCalendar->isTimeOverlappingForbidden($day, $startMin, $endMin)) {
+                    $violations[] = "Slot waktu tumpang tindih dengan jam KU / jam kemahasiswaan pada hari {$day}.";
+                }
+                if ($section) {
+                    $latestClass = $this->constraintChecker->getLatestClassMeeting($section->classMeetings);
+                    if ($latestClass) {
+                        $latestDayIdx = ConstraintChecker::DAY_INDEX[$latestClass->day] ?? 0;
+                        $proposedDayIdx = ConstraintChecker::DAY_INDEX[$day] ?? 0;
+                        if ($latestDayIdx === 6) {
+                            $violations[] = 'Kelas hari Sabtu, tidak ada hari sesudahnya.';
+                        } elseif ($proposedDayIdx < $latestDayIdx) {
+                            $violations[] = "Praktikum/responsi tidak boleh mendahului kelas ({$latestClass->day}).";
+                        } elseif ($proposedDayIdx === $latestDayIdx && $startMin < $latestClass->end_min) {
+                            $violations[] = "Praktikum/responsi pada hari yang sama harus dimulai setelah jam selesai kelas ({$this->constraintChecker->minutesToTimeString($latestClass->end_min)}).";
+                        }
+                    }
+                }
+                foreach ($sessions as $idx => $other) {
+                    if ($idx === $foundIndex) continue;
+                    $otherPlaced = in_array(strtolower($other['status'] ?? ''), ['placed', 'scheduled']);
+                    if (! $otherPlaced) continue;
+                    $otherDay = $other['day'] ?? (isset($other['day_of_week']) ? [1=>'Senin',2=>'Selasa',3=>'Rabu',4=>'Kamis',5=>'Jumat',6=>'Sabtu',0=>'Minggu'][$other['day_of_week']] ?? null : null);
+                    if ($otherDay !== $day) continue;
+                    $otherStart = (int) ($other['start_min'] ?? 0);
+                    $otherEnd = (int) ($other['end_min'] ?? 0);
+                    if ($this->constraintChecker->intervalsOverlap($startMin, $endMin, $otherStart, $otherEnd)) {
+                        $otherRoomId = $other['lab_id'] ?? $other['room_id'] ?? null;
+                        if ($other['class_section_id'] === $targetSnap['class_section_id']) {
+                            $violations[] = "Tumpang tindih dengan sesi lain dari seksi yang sama.";
+                        } elseif ($otherRoomId === $room->id) {
+                            $violations[] = "Bentrok ruangan {$room->name} dengan sesi lain pada draft ini.";
+                        }
+                    }
+                }
+
+                if (! empty($violations) && ! $override) {
+                    return response()->json([
+                        'success' => false,
+                        'violations' => $violations,
+                        'can_override' => true,
+                        'message' => 'Penempatan melanggar aturan penjadwalan.',
+                    ], 422);
+                }
+
                 $sessions[$foundIndex]['status'] = 'SCHEDULED';
                 $sessions[$foundIndex]['lab_id'] = $room->id;
                 $sessions[$foundIndex]['room_id'] = $room->id;
