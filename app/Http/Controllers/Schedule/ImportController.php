@@ -76,12 +76,16 @@ class ImportController extends Controller
 
         $sections = $query->orderBy('matkul_id')->orderBy('label')->paginate(20)->withQueryString();
 
-        $courses = Course::orderBy('nama')->get();
+        $courses = Course::with([
+            'matkulConfigs' => fn ($q) => $q->where('period_id', $period->id),
+        ])->orderBy('nama')->get();
+        $periods = Period::orderBy('academic_year', 'desc')->orderBy('semester', 'desc')->get();
         $rooms = Room::where('is_active', true)->get();
         $days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
         return view('import.index', [
             'period' => $period,
+            'periods' => $periods,
             'sections' => $sections,
             'courses' => $courses,
             'rooms' => $rooms,

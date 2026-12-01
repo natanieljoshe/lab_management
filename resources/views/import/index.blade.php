@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Pengaturan Kelas - ' . $period->name)
-@section('page_title', 'Pengaturan Kelas')
+@section('title', 'Manage Course - ' . $period->name)
+@section('page_title', 'Manage Course')
 @section('active_period', $period->name)
 
 @section('content')
@@ -9,26 +9,59 @@
     <!-- Header banner -->
     <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Pengaturan & Manajemen Kelas</h2>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Manage Course</h2>
             <p class="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Kelola jadwal pertemuan kuliah teori, seksi, dan kapasitas mahasiswa untuk periode <strong>{{ $period->name }}</strong>. Anda dapat mengimpor berkas Excel atau menambah dan mengedit seksi kelas secara manual.
+                Kelola daftar mata kuliah, jadwal pertemuan kuliah teori, seksi, dan impor Excel untuk periode <strong>{{ $period->name }}</strong>.
             </p>
         </div>
-        <div class="flex items-center space-x-3 flex-shrink-0">
-            <a href="{{ route('import.template') }}" 
-               onclick="showToast('Mengunduh Template', 'File Template_Jadwal_Kelas.xlsx sedang diunduh...', 'info', 2500)"
-               class="inline-flex items-center px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-sm transition">
-                <svg class="w-4 h-4 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                Unduh Template Excel
-            </a>
-            <button @click="openManualModal()"
-                    class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                Tambah Kelas Manual
-            </button>
+        <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+            <template x-if="activeTab === 'classes'">
+                <div class="flex items-center space-x-2">
+                    <a href="{{ route('import.template') }}" 
+                       onclick="showToast('Mengunduh Template', 'File Template_Jadwal_Kelas.xlsx sedang diunduh...', 'info', 2500)"
+                       class="inline-flex items-center px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-sm transition">
+                        <svg class="w-4 h-4 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Unduh Template Excel
+                    </a>
+                    <button @click="openManualModal()"
+                            class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        Tambah Kelas Manual
+                    </button>
+                </div>
+            </template>
+            <template x-if="activeTab === 'courses'">
+                <div class="flex items-center space-x-2">
+                    <button @click="openCopyConfigModal()"
+                            class="inline-flex items-center px-4 py-2 rounded-xl border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-700 text-xs font-semibold shadow-sm transition cursor-pointer">
+                        Salin Konfigurasi
+                    </button>
+                    <button @click="openAddMatkulModal()"
+                            class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        Tambah Matkul
+                    </button>
+                </div>
+            </template>
         </div>
     </div>
 
+    <!-- Tabs Switcher -->
+    <div class="flex items-center space-x-2 bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm w-fit">
+        <button type="button" @click="activeTab = 'classes'"
+                :class="activeTab === 'classes' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer">
+            Jadwal Kelas &amp; Impor Excel ({{ $sections->total() }})
+        </button>
+        <button type="button" @click="activeTab = 'courses'"
+                :class="activeTab === 'courses' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer">
+            Daftar Mata Kuliah ({{ $courses->count() }})
+        </button>
+    </div>
+
+    <!-- TAB 1: JADWAL KELAS & IMPOR EXCEL -->
+    <div x-show="activeTab === 'classes'" class="space-y-6">
     <!-- Upload & Drop Area -->
     <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
         <label class="block text-sm font-bold text-slate-900 dark:text-white mb-2">Impor Berkas Excel (.xlsx, .xls)</label>
@@ -436,6 +469,224 @@
             </form>
         </div>
     </div>
+    </div><!-- END TAB 1: JADWAL KELAS & IMPOR -->
+
+    <!-- TAB 2: DAFTAR MATA KULIAH (MERGED FROM /admin/matkul) -->
+    <div x-show="activeTab === 'courses'" x-cloak class="space-y-6">
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Daftar Mata Kuliah</h3>
+                    <p class="text-xs text-slate-500">Periode aktif: <strong>{{ $period->name }}</strong></p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative">
+                        <input type="search" x-model="courseSearch" placeholder="Cari kode atau nama matkul..."
+                               class="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-200 w-56">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                    <select x-model="courseSksFilter"
+                            class="py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                        <option value="">Semua SKS</option>
+                        <option value="2">2 SKS</option>
+                        <option value="3">3 SKS</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto border rounded-xl border-slate-200 dark:border-slate-800">
+                <table class="w-full text-xs text-left">
+                    <thead class="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        <tr>
+                            <th class="p-3">Kode</th>
+                            <th class="p-3">Nama Mata Kuliah</th>
+                            <th class="p-3 text-center">SKS</th>
+                            <th class="p-3 text-center">Semester</th>
+                            <th class="p-3 text-center">Jenis</th>
+                            <th class="p-3">Konfigurasi Jadwal ({{ $period->name }})</th>
+                            <th class="p-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                        @forelse ($courses as $matkul)
+                            @php
+                                $activeConfig = $matkul->matkulConfigs->first();
+                            @endphp
+                            <tr x-show="matchesCourseFilter('{{ addslashes(strtolower($matkul->kode . ' ' . $matkul->nama)) }}', '{{ $matkul->sks }}')"
+                                class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                <td class="p-3 font-bold text-slate-900 dark:text-white whitespace-nowrap">{{ $matkul->kode }}</td>
+                                <td class="p-3 text-slate-800 dark:text-slate-200">{{ $matkul->nama }}</td>
+                                <td class="p-3 text-center whitespace-nowrap">
+                                    <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-semibold text-[11px]">{{ $matkul->sks }} SKS</span>
+                                </td>
+                                <td class="p-3 text-center text-slate-600 dark:text-slate-300">{{ $matkul->curriculum_semester ?? '-' }}</td>
+                                <td class="p-3 text-center whitespace-nowrap">
+                                    <span class="px-2 py-0.5 rounded-full font-semibold text-[11px] {{ $matkul->is_required ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800' }}">
+                                        {{ $matkul->is_required ? 'Wajib' : 'Pilihan' }}
+                                    </span>
+                                </td>
+                                <td class="p-3 whitespace-nowrap text-slate-700 dark:text-slate-300">
+                                    @if (!$activeConfig)
+                                        <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px]">Belum dikonfigurasi</span>
+                                    @else
+                                        <span>P {{ (int) $activeConfig->practicum_hours }} jam · R {{ (int) $activeConfig->responsi_hours }} jam</span>
+                                        @if ($activeConfig->is_manual)
+                                            <span class="ml-1 px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-semibold">Manual</span>
+                                        @endif
+                                    @endif
+                                </td>
+                                <td class="p-3 text-right whitespace-nowrap space-x-1.5">
+                                    <button type="button"
+                                            @click="openMatkulConfigModal({ id: '{{ $matkul->id }}', kode: '{{ addslashes($matkul->kode) }}', nama: '{{ addslashes($matkul->nama) }}', semester: '{{ $matkul->curriculum_semester ?? '' }}' })"
+                                            class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px] cursor-pointer">
+                                        Konfigurasi
+                                    </button>
+                                    <button type="button"
+                                            @click="openEditMatkulModal({ id: '{{ $matkul->id }}', kode: '{{ addslashes($matkul->kode) }}', nama: '{{ addslashes($matkul->nama) }}', sks: '{{ $matkul->sks }}', semester: '{{ $matkul->curriculum_semester ?? '' }}', is_required: {{ $matkul->is_required ? 'true' : 'false' }} })"
+                                            class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold text-[11px] cursor-pointer">
+                                        Edit
+                                    </button>
+                                    <button type="button"
+                                            @click="deleteMatkul('{{ $matkul->id }}', '{{ addslashes($matkul->kode) }}')"
+                                            class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-[11px] cursor-pointer">
+                                        Hapus
+                                    </button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="p-8 text-center text-slate-400">Belum ada mata kuliah terdaftar.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Add/Edit Matkul -->
+    <div x-show="showMatkulModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+        <div @click.away="showMatkulModal = false" class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3 border-slate-200 dark:border-slate-800">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white" x-text="matkulForm.id ? 'Edit Mata Kuliah' : 'Tambah Mata Kuliah'"></h3>
+                <button type="button" @click="showMatkulModal = false" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form @submit.prevent="saveMatkul()" class="space-y-4 text-xs">
+                <div>
+                    <label class="block font-semibold mb-1">Kode Matkul</label>
+                    <input type="text" x-model="matkulForm.kode" required class="w-full text-xs rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Nama Mata Kuliah</label>
+                    <input type="text" x-model="matkulForm.nama" required class="w-full text-xs rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold mb-1">SKS</label>
+                        <select x-model="matkulForm.sks" required class="w-full text-xs rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                            <option value="2">2 SKS</option>
+                            <option value="3">3 SKS</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Semester Kurikulum</label>
+                        <select x-model="matkulForm.curriculum_semester" class="w-full text-xs rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                            <option value="">- Tidak diatur -</option>
+                            @for ($i = 1; $i <= 8; $i++)
+                                <option value="{{ $i }}">Semester {{ $i }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                </div>
+                <label class="flex items-center space-x-2 cursor-pointer">
+                    <input type="checkbox" x-model="matkulForm.is_required" class="rounded text-indigo-600">
+                    <span>Mata Kuliah Wajib (bukan pilihan)</span>
+                </label>
+                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" @click="showMatkulModal = false" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 cursor-pointer">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Konfigurasi Jadwal Matkul -->
+    <div x-show="showMatkulConfigModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+        <div @click.away="showMatkulConfigModal = false" class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3 border-slate-200 dark:border-slate-800">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Konfigurasi Jadwal ({{ $period->name }})</h3>
+                <button type="button" @click="showMatkulConfigModal = false" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form @submit.prevent="saveMatkulConfig()" class="space-y-4 text-xs">
+                <p class="font-bold text-slate-800 dark:text-slate-100" x-text="matkulConfigForm.label"></p>
+                <div>
+                    <label class="block font-semibold mb-1">Semester Penjadwalan</label>
+                    <select x-model="matkulConfigForm.semester" class="w-full text-xs rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                        <option value="">- Tidak diatur -</option>
+                        @for ($i = 1; $i <= 8; $i++)
+                            <option value="{{ $i }}">Semester {{ $i }}</option>
+                        @endfor
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold mb-1">Jam Praktikum / minggu</label>
+                        <input type="number" x-model.number="matkulConfigForm.practicum_hours" min="0" max="12" required class="w-full text-xs rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Jam Responsi / minggu</label>
+                        <input type="number" x-model.number="matkulConfigForm.responsi_hours" min="0" max="12" required class="w-full text-xs rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                    </div>
+                </div>
+                <label class="flex items-center space-x-2 cursor-pointer">
+                    <input type="checkbox" x-model="matkulConfigForm.is_manual" class="rounded text-indigo-600">
+                    <span>Jadwalkan manual saja (dikecualikan dari auto-generate)</span>
+                </label>
+                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" @click="showMatkulConfigModal = false" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 cursor-pointer">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Salin Konfigurasi Antar Periode -->
+    <div x-show="showCopyConfigModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+        <div @click.away="showCopyConfigModal = false" class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3 border-slate-200 dark:border-slate-800">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Salin Konfigurasi Antar Periode</h3>
+                <button type="button" @click="showCopyConfigModal = false" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form @submit.prevent="submitCopyConfig()" class="space-y-4 text-xs">
+                <div>
+                    <label class="block font-semibold mb-1">Dari Periode</label>
+                    <select x-model="copyConfigForm.source_period_id" required class="w-full text-xs rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                        @foreach ($periods as $p)
+                            <option value="{{ $p->id }}">{{ $p->name }}{{ $p->active ? ' (Aktif)' : '' }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Ke Periode</label>
+                    <select x-model="copyConfigForm.target_period_id" required class="w-full text-xs rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                        @foreach ($periods as $p)
+                            <option value="{{ $p->id }}">{{ $p->name }}{{ $p->active ? ' (Aktif)' : '' }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" @click="showCopyConfigModal = false" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 cursor-pointer">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">Salin</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 @endsection
 
@@ -443,6 +694,34 @@
 <script>
 function importManager() {
     return {
+        activeTab: new URLSearchParams(window.location.search).get('tab') === 'courses' ? 'courses' : 'classes',
+        activePeriodId: '{{ $period->id }}',
+        courseSearch: '',
+        courseSksFilter: '',
+        showMatkulModal: false,
+        matkulForm: {
+            id: null,
+            kode: '',
+            nama: '',
+            sks: '3',
+            curriculum_semester: '',
+            is_required: true,
+        },
+        showMatkulConfigModal: false,
+        matkulConfigForm: {
+            matkul_id: null,
+            config_id: null,
+            label: '',
+            semester: '',
+            practicum_hours: 0,
+            responsi_hours: 0,
+            is_manual: false,
+        },
+        showCopyConfigModal: false,
+        copyConfigForm: {
+            source_period_id: '{{ $periods->first()?->id ?? $period->id }}',
+            target_period_id: '{{ $period->id }}',
+        },
         isDragging: false,
         selectedFile: null,
         fileName: '',
@@ -461,6 +740,195 @@ function importManager() {
             start_time: '07:30',
             end_time: '09:30',
             room_id: ''
+        },
+
+        matchesCourseFilter(searchText, sks) {
+            const q = (this.courseSearch || '').trim().toLowerCase();
+            if (q && !searchText.includes(q)) return false;
+            if (this.courseSksFilter && String(sks) !== String(this.courseSksFilter)) return false;
+            return true;
+        },
+
+        openAddMatkulModal() {
+            this.matkulForm = { id: null, kode: '', nama: '', sks: '3', curriculum_semester: '', is_required: true };
+            this.showMatkulModal = true;
+        },
+
+        openEditMatkulModal(data) {
+            this.matkulForm = {
+                id: data.id,
+                kode: data.kode,
+                nama: data.nama,
+                sks: String(data.sks),
+                curriculum_semester: data.semester ? String(data.semester) : '',
+                is_required: !!data.is_required,
+            };
+            this.showMatkulModal = true;
+        },
+
+        async saveMatkul() {
+            const isEdit = !!this.matkulForm.id;
+            const url = isEdit ? `/admin/matkul/${this.matkulForm.id}` : '/admin/matkul';
+            showLoading(isEdit ? 'Menyimpan Perubahan...' : 'Menambahkan Mata Kuliah...');
+            try {
+                const res = await fetch(url, {
+                    method: isEdit ? 'PUT' : 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: JSON.stringify({
+                        kode: this.matkulForm.kode,
+                        nama: this.matkulForm.nama,
+                        sks: this.matkulForm.sks,
+                        curriculum_semester: this.matkulForm.curriculum_semester || null,
+                        is_required: this.matkulForm.is_required ? 1 : 0,
+                        open_file_access: 0,
+                    })
+                });
+                const data = await res.json();
+                Swal.close();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Gagal menyimpan mata kuliah.');
+                }
+                window.queueToastAfterReload('Berhasil!', isEdit ? 'Mata kuliah berhasil diperbarui.' : 'Mata kuliah berhasil ditambahkan.', 'success', 2500);
+                window.location.href = '{{ route("import.index") }}?tab=courses';
+            } catch (err) {
+                Swal.close();
+                Swal.fire('Gagal', err.message || 'Terjadi kesalahan jaringan.', 'error');
+            }
+        },
+
+        async deleteMatkul(id, kode) {
+            const confirmRes = await Swal.fire({
+                icon: 'warning',
+                title: 'Hapus Mata Kuliah?',
+                text: `Mata kuliah ${kode} akan dihapus dari sistem.`,
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Hapus!',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+            });
+            if (!confirmRes.isConfirmed) return;
+
+            showLoading('Menghapus Mata Kuliah...');
+            try {
+                const res = await fetch(`/admin/matkul/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    }
+                });
+                const data = await res.json();
+                Swal.close();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Gagal menghapus mata kuliah.');
+                }
+                window.queueToastAfterReload('Terhapus!', `Mata kuliah ${kode} berhasil dihapus.`, 'success', 2500);
+                window.location.href = '{{ route("import.index") }}?tab=courses';
+            } catch (err) {
+                Swal.close();
+                Swal.fire('Gagal', err.message || 'Terjadi kesalahan jaringan.', 'error');
+            }
+        },
+
+        async openMatkulConfigModal(data) {
+            this.matkulConfigForm = {
+                matkul_id: data.id,
+                config_id: null,
+                label: `${data.kode} — ${data.nama}`,
+                semester: data.semester ? String(data.semester) : '',
+                practicum_hours: 0,
+                responsi_hours: 0,
+                is_manual: false,
+            };
+            this.showMatkulConfigModal = true;
+            try {
+                const res = await fetch(`/admin/matkul/${data.id}/configs/${this.activePeriodId}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (res.ok) {
+                    const cfg = await res.json();
+                    if (cfg && cfg.config) {
+                        this.matkulConfigForm.config_id = cfg.config.id;
+                        this.matkulConfigForm.practicum_hours = Number(cfg.config.practicum_hours || 0);
+                        this.matkulConfigForm.responsi_hours = Number(cfg.config.responsi_hours || 0);
+                        this.matkulConfigForm.is_manual = !!cfg.config.is_manual;
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        },
+
+        async saveMatkulConfig() {
+            const isEdit = !!this.matkulConfigForm.config_id;
+            const url = isEdit
+                ? `/admin/matkul/${this.matkulConfigForm.matkul_id}/configs/${this.matkulConfigForm.config_id}`
+                : `/admin/matkul/${this.matkulConfigForm.matkul_id}/configs`;
+            showLoading('Menyimpan Konfigurasi...');
+            try {
+                const res = await fetch(url, {
+                    method: isEdit ? 'PUT' : 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: JSON.stringify({
+                        period_id: this.activePeriodId,
+                        semester: this.matkulConfigForm.semester || null,
+                        practicum_hours: this.matkulConfigForm.practicum_hours,
+                        responsi_hours: this.matkulConfigForm.responsi_hours,
+                        is_manual: this.matkulConfigForm.is_manual ? 1 : 0,
+                    })
+                });
+                const data = await res.json();
+                Swal.close();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Gagal menyimpan konfigurasi.');
+                }
+                window.queueToastAfterReload('Berhasil!', 'Konfigurasi jadwal berhasil disimpan.', 'success', 2500);
+                window.location.href = '{{ route("import.index") }}?tab=courses';
+            } catch (err) {
+                Swal.close();
+                Swal.fire('Gagal', err.message || 'Terjadi kesalahan jaringan.', 'error');
+            }
+        },
+
+        openCopyConfigModal() {
+            this.showCopyConfigModal = true;
+        },
+
+        async submitCopyConfig() {
+            if (this.copyConfigForm.source_period_id === this.copyConfigForm.target_period_id) {
+                Swal.fire('Peringatan', 'Periode sumber dan tujuan tidak boleh sama.', 'warning');
+                return;
+            }
+            showLoading('Menyalin Konfigurasi...');
+            try {
+                const res = await fetch('/admin/matkul-configs/copy', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                    },
+                    body: JSON.stringify(this.copyConfigForm)
+                });
+                const data = await res.json();
+                Swal.close();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.message || 'Gagal menyalin konfigurasi.');
+                }
+                window.queueToastAfterReload('Berhasil!', data.message || 'Konfigurasi berhasil disalin.', 'success', 2500);
+                window.location.href = '{{ route("import.index") }}?tab=courses';
+            } catch (err) {
+                Swal.close();
+                Swal.fire('Gagal', err.message || 'Terjadi kesalahan jaringan.', 'error');
+            }
         },
 
         openManualModal() {

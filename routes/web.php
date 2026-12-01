@@ -14,11 +14,9 @@ use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\RepairController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\HistoryController;
-use App\Http\Controllers\SoftwareController;
 use App\Http\Controllers\ComponentsController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RepositoryController;
-use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\Schedule\ScheduleController;
 use App\Http\Controllers\Schedule\ImportController;
 use App\Http\Controllers\Schedule\CourseConfigController;
@@ -130,12 +128,6 @@ Route::middleware(['auth.permission'])->group(function () {
         Route::post('/periods/create', [PeriodController::class, 'createPeriod'])->name('admin.periods.create');
         Route::patch('/periods/{id}/updateActive', [PeriodController::class, 'setActivePeriod'])->name('admin.periods.updateActive');
 
-        // software
-        Route::get('/softwares', [SoftwareController::class, 'softwares'])->name('admin.softwares');
-        Route::post('/softwares/create', [SoftwareController::class, 'createSoftware'])->name('admin.softwares.create');
-        Route::post('/softwares/{id}/update', [SoftwareController::class, 'editSoftware'])->name('admin.softwares.update');
-        Route::post('/softwares/{id}/delete', [SoftwareController::class, 'deleteSoftware'])->name('admin.softwares.delete');
-
         // Sets
         Route::get('/sets', [SetController::class, 'index'])->name('admin.sets');
         Route::get('/sets/{set}/details', [SetController::class, 'getSetDetails'])->name('admin.sets.details');
@@ -161,8 +153,8 @@ Route::middleware(['auth.permission'])->group(function () {
         // Units
         Route::post('/units/create', [PermissionController::class, 'createUnit'])->name('admin.units.create');
 
-        // Matkul
-        Route::get('/matkul', [MatkulController::class, 'index'])->name('admin.matkul');
+        // Matkul (merged into Manage Course; keep CRUD API endpoints)
+        Route::get('/matkul', fn() => redirect()->route('import.index'))->name('admin.matkul');
         Route::post('/matkul', [MatkulController::class, 'store'])->name('admin.matkul.store');
         Route::put('/matkul/{matkul}', [MatkulController::class, 'update'])->name('admin.matkul.update');
         Route::delete('/matkul/{matkul}', [MatkulController::class, 'destroy'])->name('admin.matkul.destroy');
@@ -179,9 +171,11 @@ Route::middleware(['auth.permission'])->group(function () {
         Route::post('/repository/folder', [RepositoryController::class, 'createFolder'])->name('admin.repository.folder.create');
         Route::post('/repository/upload', [RepositoryController::class, 'uploadFile'])->name('admin.repository.upload');
         Route::put('/repository/folder/{folder}/rename', [RepositoryController::class, 'renameFolder'])->name('admin.repository.folder.rename');
+        Route::put('/repository/folder/{folder}/visibility', [RepositoryController::class, 'toggleVisibility'])->name('admin.repository.folder.visibility');
         Route::put('/repository/file/{file}/rename', [RepositoryController::class, 'renameFile'])->name('admin.repository.file.rename');
         Route::delete('/repository/folder/{folder}', [RepositoryController::class, 'deleteFolder'])->name('admin.repository.folder.delete');
         Route::delete('/repository/file/{file}', [RepositoryController::class, 'deleteFile'])->name('admin.repository.file.delete');
+        Route::get('/repository/file/{file}/view', [RepositoryController::class, 'viewFile'])->name('admin.repository.file.view');
         Route::get('/repository/file/{file}/download', [RepositoryController::class, 'downloadFile'])->name('admin.repository.file.download');
         Route::put('/repository/folder/{folder}/move', [RepositoryController::class, 'moveFolder'])->name('admin.repository.folder.move');
         Route::put('/repository/file/{file}/move', [RepositoryController::class, 'moveFile'])->name('admin.repository.file.move');
@@ -195,22 +189,17 @@ Route::middleware(['auth.permission'])->group(function () {
         Route::get('/funding/{transaction}/receipt', [FundingController::class, 'showReceipt'])->name('admin.funding.receipt');
         Route::get('/funding/export', [FundingController::class, 'exportExcel'])->name('admin.funding.export');
 
-        // Modules
-        Route::get('/modules', [MatkulController::class, 'allModules'])->name('admin.modules');
-        Route::get('/matkul/{matkul}/modules', [MatkulController::class, 'modules'])->name('admin.matkul.modules');
-        Route::get('/matkul/{matkul}/modules/{module}/details', [MatkulController::class, 'getModuleDetails'])->name('admin.matkul.modules.details');
-        Route::post('/matkul/{matkul}/modules', [MatkulController::class, 'storeModule'])->name('admin.matkul.modules.store');
-        Route::put('/matkul/{matkul}/modules/{module}', [MatkulController::class, 'updateModule'])->name('admin.matkul.modules.update');
-        Route::delete('/matkul/{matkul}/modules/{module}', [MatkulController::class, 'destroyModule'])->name('admin.matkul.modules.destroy');
-
         // Academics Schedule
         Route::prefix('academics-schedule')->group(function () {
             // Main Schedule Grid
             Route::get('/', [ScheduleController::class, 'index'])->name('schedule.index');
             Route::get('/print', [ScheduleController::class, 'printView'])->name('schedule.print');
 
-            // Pengaturan Kelas & Impor
-            Route::prefix('import')->name('import.')->group(function () {
+            // Legacy redirect from /import to /manage-course
+            Route::get('/import', fn() => redirect()->route('import.index'));
+
+            // Manage Course (Pengaturan Mata Kuliah, Kelas & Impor)
+            Route::prefix('manage-course')->name('import.')->group(function () {
                 Route::get('/', [ImportController::class, 'index'])->name('index');
                 Route::post('/preview', [ImportController::class, 'preview'])->name('preview');
                 Route::post('/commit', [ImportController::class, 'commit'])->name('commit');
@@ -273,6 +262,11 @@ Route::middleware(['auth.permission'])->group(function () {
         Route::post('/paths/custom', [ScheduleController::class, 'storeCustomPath'])->name('paths.custom');
     });
 });
+
+// Public View Repository (bebas akses tanpa login jika folder publik)
+Route::get('/repository/{folder}/publicview', [RepositoryController::class, 'publicView'])->name('repository.public.view');
+Route::get('/repository/public/file/{file}/view', [RepositoryController::class, 'publicViewFile'])->name('repository.public.file.view');
+Route::get('/repository/public/file/{file}/download', [RepositoryController::class, 'publicDownloadFile'])->name('repository.public.file.download');
 
 // Public View untuk Mahasiswa & Umum (bebas akses tanpa login)
 Route::get('/public-schedule', [PublicScheduleController::class, 'index'])->name('public.schedule');
