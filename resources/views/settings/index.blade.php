@@ -105,15 +105,44 @@
 
         <form action="{{ route('settings.period.store') }}" method="POST" @submit="submitCreatePeriod($event)" class="space-y-5 text-xs">
             @csrf
-            <div class="space-y-1.5">
-                <label class="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                    Nama Periode
-                </label>
-                <div class="relative">
-                    <input type="text" name="name" x-model="newPeriodName" required placeholder="mis. Genap 2026/2027"
-                           class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800/80 text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition shadow-xs">
+            <input type="hidden" name="name" :value="computedPeriodName">
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                        Semester
+                    </label>
+                    <select name="semester" x-model="newSemester" required
+                            class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800/80 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition shadow-xs">
+                        <option value="Gasal">Gasal</option>
+                        <option value="Genap">Genap</option>
+                    </select>
                 </div>
-                <p class="text-[11px] text-slate-400">Contoh format: <strong>Gasal 2026/2027</strong> atau <strong>Genap 2026/2027</strong></p>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                        Tahun Mulai
+                    </label>
+                    <select name="start_year" x-model.number="newStartYear" required
+                            class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800/80 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition shadow-xs">
+                        @for ($yr = 2020; $yr <= 2035; $yr++)
+                            <option value="{{ $yr }}">{{ $yr }}</option>
+                        @endfor
+                    </select>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                        Tahun Selesai
+                    </label>
+                    <input type="text" :value="newEndYear" readonly disabled
+                           class="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 cursor-not-allowed">
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2 text-xs text-slate-500">
+                <span>Hasil Periode:</span>
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold" x-text="computedPeriodName"></span>
             </div>
 
             <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:bg-slate-50 transition">
@@ -144,7 +173,16 @@ function periodSettingsManager() {
     return {
         editingPeriodId: null,
         editingPeriodName: '',
-        newPeriodName: '',
+        newSemester: 'Gasal',
+        newStartYear: {{ (int) date('Y') }},
+
+        get newEndYear() {
+            return Number(this.newStartYear) + 1;
+        },
+
+        get computedPeriodName() {
+            return `${this.newSemester} ${this.newStartYear}/${this.newEndYear}`;
+        },
 
         isValidPeriodFormat(name) {
             return /^(Gasal|Genap)\s+\d{4}\/\d{4}$/i.test((name || '').trim());
@@ -166,12 +204,12 @@ function periodSettingsManager() {
         },
 
         submitCreatePeriod(event) {
-            if (!this.isValidPeriodFormat(this.newPeriodName)) {
+            if (!this.newSemester || !this.newStartYear) {
                 event.preventDefault();
                 Swal.fire({
                     icon: 'warning',
-                    title: 'Format Nama Periode Tidak Valid',
-                    text: 'Gunakan format "Gasal YYYY/YYYY" atau "Genap YYYY/YYYY", contoh: Genap 2026/2027.',
+                    title: 'Pilihan Belum Lengkap',
+                    text: 'Silakan pilih semester dan tahun mulai terlebih dahulu.',
                     confirmButtonText: 'Perbaiki',
                     customClass: { confirmButton: 'swal2-confirm bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold' }
                 });
