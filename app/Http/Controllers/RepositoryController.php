@@ -17,7 +17,14 @@ class RepositoryController extends Controller
     public function index(Request $request)
     {
         $folderId = $request->get('folder');
-        
+
+        // Support URL pattern: /admin/repository?folder=<uuid>/publicview
+        if ($folderId && str_ends_with($folderId, '/publicview')) {
+            $cleanId = substr($folderId, 0, -strlen('/publicview'));
+            $targetFolder = Folders::findOrFail($cleanId);
+            return $this->publicView($targetFolder);
+        }
+
         if (!$folderId) {
             $rootFolder = Folders::whereNull('parent_id')->first();
             $folderId = $rootFolder ? $rootFolder->id : null;
@@ -271,6 +278,98 @@ class RepositoryController extends Controller
         }
         
         return response()->download($path, $file->original_name);
+    }
+
+    public function viewFile(Files $file)
+    {
+        $path = storage_path('app/public/repository/' . $file->stored_name);
+
+        if (!file_exists($path)) {
+            abort(404, 'File tidak ditemukan.');
+        }
+
+        return response()->file($path, [
+            'Content-Type' => $file->mime_type ?: mime_content_type($path),
+            'Content-Disposition' => 'inline; filename="' . addslashes($file->original_name) . '"',
+        ]);
+    }
+
+    public function toggleVisibility(Request $request, Folders $folder)
+    {
+        $isPublic = $request->has('is_public')
+            ? $request->boolean('is_public')
+            : !$folder->is_public;
+
+        $folder->update(['is_public' => $isPublic]);
+
+        return response()->json([
+            'success' => true,
+            'is_public' => (bool) $folder->is_public,
+            'public_url' => route('repository.public.view', $folder->id),
+            'message' => $folder->is_public
+                ? "Folder '{$folder->name}' sekarang dapat diakses publik."
+                : "Folder '{$folder->name}' diubah menjadi privat.",
+        ]);
+    }
+
+    public function publicView(Folders $folder)
+    {
+        if (!$folder->isEffectivelyPublic()) {
+            return response()->view('public.repository', [
+                'currentFolder' => $folder,
+                'folders' => collect(),
+                'files' => collect(),
+                'breadcrumbs' => [],
+                'isRestricted' => true,
+            ], 403);
+        }
+
+        $folders = Folders::where('parent_id', $folder->id)
+            ->orderBy('name')
+            ->get();
+
+        $files = Files::where('folder_id', $folder->id)
+            ->orderBy('original_name')
+            ->get();
+
+        // Build breadcrumbs only up to the highest public ancestor
+        $breadcrumbs = [];
+        $cursor = $folder;
+        $guard = 0;
+        while ($cursor && $guard < 50) {
+            if (!$cursor->isEffectivelyPublic()) {
+                break;
+            }
+            array_unshift($breadcrumbs, $cursor);
+            $cursor = $cursor->parent;
+            $guard++;
+        }
+
+        return view('public.repository', [
+            'currentFolder' => $folder,
+            'folders' => $folders,
+            'files' => $files,
+            'breadcrumbs' => $breadcrumbs,
+            'isRestricted' => false,
+        ]);
+    }
+
+    public function publicViewFile(Files $file)
+    {
+        if (!$file->folder || !$file->folder->isEffectivelyPublic()) {
+            abort(403, 'File ini bersifat privat.');
+        }
+
+        return $this->viewFile($file);
+    }
+
+    public function publicDownloadFile(Files $file)
+    {
+        if (!$file->folder || !$file->folder->isEffectivelyPublic()) {
+            abort(403, 'File ini bersifat privat.');
+        }
+
+        return $this->downloadFile($file);
     }
 
     public function getFolderFiles(Folders $folder)

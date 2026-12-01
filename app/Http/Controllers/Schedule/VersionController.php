@@ -18,7 +18,7 @@ class VersionController extends Controller
 {
     protected const RESERVED_SLUGS = [
         'login', 'logout', 'dev-login', 'booking', 'get', 'labs', 'helpdesk',
-        'admin', 'api', 'public-schedule', 'jadwal', 'processlogin', 'auth',
+        'admin', 'api', 'public-schedule', 'jadwal', 'processlogin', 'auth', 'repository',
     ];
     protected function getActivePeriod(): Period
     {

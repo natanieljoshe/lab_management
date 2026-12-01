@@ -236,34 +236,75 @@
     </div>
 
     <div class="max-w-7xl mx-auto px-6 pb-12">
-        {{-- Breadcrumb --}}
-        <nav class="mb-4" aria-label="Breadcrumb">
-            <ol class="flex items-center space-x-2 text-sm">
-                <li>
-                    <a href="{{ route('admin.repository') }}"
-                        class="breadcrumb-link text-indigo-600 hover:text-indigo-800 focus:outline-none focus:underline">
-                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                            <path
-                                d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z">
-                            </path>
-                        </svg>
-                    </a>
-                </li>
-                @foreach ($breadcrumbs as $crumb)
-                    <li class="flex items-center">
-                        <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd"
-                                d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                                clip-rule="evenodd"></path>
-                        </svg>
-                        <a href="{{ route('admin.repository', ['folder' => $crumb->id]) }}"
-                            class="breadcrumb-link ml-2 text-indigo-600 hover:text-indigo-800 focus:outline-none focus:underline">
-                            {{ $crumb->name }}
+        {{-- Breadcrumb + Folder Visibility Controls --}}
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <nav aria-label="Breadcrumb">
+                <ol class="flex items-center space-x-2 text-sm">
+                    <li>
+                        <a href="{{ route('admin.repository') }}"
+                            class="breadcrumb-link text-indigo-600 hover:text-indigo-800 focus:outline-none focus:underline">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                <path
+                                    d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z">
+                                </path>
+                            </svg>
                         </a>
                     </li>
-                @endforeach
-            </ol>
-        </nav>
+                    @foreach ($breadcrumbs as $crumb)
+                        <li class="flex items-center">
+                            <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd"
+                                    d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                                    clip-rule="evenodd"></path>
+                            </svg>
+                            <a href="{{ route('admin.repository', ['folder' => $crumb->id]) }}"
+                                class="breadcrumb-link ml-2 text-indigo-600 hover:text-indigo-800 focus:outline-none focus:underline">
+                                {{ $crumb->name }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ol>
+            </nav>
+
+            @if ($currentFolder)
+                @php
+                    $isCurrentPublic = $currentFolder->isEffectivelyPublic();
+                    $publicViewUrl = route('repository.public.view', $currentFolder->id);
+                @endphp
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-toggle-folder-visibility" type="button"
+                        data-folder-id="{{ $currentFolder->id }}"
+                        data-is-public="{{ $currentFolder->is_public ? '1' : '0' }}"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer {{ $currentFolder->is_public ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100' : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100' }}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            @if ($currentFolder->is_public)
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            @else
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                            @endif
+                        </svg>
+                        <span id="visibility-label">{{ $currentFolder->is_public ? 'Visibilitas: Publik' : 'Visibilitas: Privat' }}</span>
+                    </button>
+
+                    <div id="public-link-actions" class="{{ $isCurrentPublic ? 'flex' : 'hidden' }} items-center gap-2">
+                        <a href="{{ $publicViewUrl }}" target="_blank" rel="noopener"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                            </svg>
+                            <span>Public View</span>
+                        </a>
+                        <button id="btn-copy-public-link" type="button" data-url="{{ $publicViewUrl }}"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-50 transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                            </svg>
+                            <span>Salin Link Publik</span>
+                        </button>
+                    </div>
+                </div>
+            @endif
+        </div>
 
         <input type="file" id="file-input" class="hidden" multiple webkitdirectory="" aria-label="File input">
         <input type="file" id="folder-input" class="hidden" webkitdirectory="" directory="" multiple
@@ -286,9 +327,15 @@
                 @forelse($folders as $folder)
                     <div class="item-card folder-item group relative p-4 border-2 border-gray-200 rounded-lg hover:shadow-lg hover:border-indigo-400 transition-all cursor-grab focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         data-id="{{ $folder->id }}" data-type="folder" data-name="{{ $folder->name }}"
+                        data-public="{{ $folder->is_public ? '1' : '0' }}"
                         data-date="{{ $folder->updated_at }}" data-size="0" data-mime=""
                         data-creator="{{ $folder->creator->name ?? 'System' }}" data-created="{{ $folder->created_at }}"
                         draggable="true" tabindex="0" role="listitem" aria-label="Folder {{ $folder->name }}">
+                        @if ($folder->is_public)
+                            <span class="folder-public-badge absolute top-2 left-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 pointer-events-none">
+                                Public
+                            </span>
+                        @endif
                         <div class="item-grid-view flex flex-col items-center pointer-events-none">
                             <svg class="w-16 h-16 text-yellow-500 mb-2" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"></path>
@@ -406,6 +453,24 @@
                 </path>
             </svg>
             Rename
+        </button>
+        <button
+            class="context-menu-item w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
+            data-action="toggle-visibility" role="menuitem">
+            <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span class="ctx-visibility-label">Set Publik</span>
+        </button>
+        <button
+            class="context-menu-item w-full text-left px-4 py-2 text-sm text-indigo-600 hover:bg-indigo-50 focus:bg-indigo-50 focus:outline-none"
+            data-action="open-public" role="menuitem">
+            <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+            </svg>
+            Buka Public View
         </button>
         <button
             class="context-menu-item w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
@@ -1163,8 +1228,19 @@
                 contextMenu.querySelector('[data-action="open"]').focus();
 
                 const type = this.dataset.type;
+                const isPublic = this.dataset.public === '1';
                 contextMenu.querySelector('[data-action="download"]').style.display = type === 'file' ? 'block' :
                     'none';
+                const toggleVisBtn = contextMenu.querySelector('[data-action="toggle-visibility"]');
+                const openPubBtn = contextMenu.querySelector('[data-action="open-public"]');
+                if (toggleVisBtn) {
+                    toggleVisBtn.style.display = type === 'folder' ? 'block' : 'none';
+                    const lbl = toggleVisBtn.querySelector('.ctx-visibility-label');
+                    if (lbl) lbl.textContent = isPublic ? 'Ubah ke Privat' : 'Ubah ke Publik';
+                }
+                if (openPubBtn) {
+                    openPubBtn.style.display = (type === 'folder' && isPublic) ? 'block' : 'none';
+                }
             }
 
             function handleDoubleClick(e) {
@@ -1177,6 +1253,8 @@
                     setTimeout(() => {
                         Swal.close(); // kalau user navigate back, harus close
                     }, 1500);
+                } else if (type === 'file') {
+                    window.open(`/admin/repository/file/${id}/view`, '_blank');
                 }
             }
 
@@ -1184,6 +1262,49 @@
 
             document.querySelectorAll('.context-menu-item').forEach(item => {
                 item.addEventListener('click', handleContextAction);
+            });
+
+            async function toggleFolderVisibility(folderId, desiredState = null) {
+                showLoadingToast('Memperbarui visibilitas...');
+                try {
+                    const body = desiredState !== null ? { is_public: desiredState } : {};
+                    const response = await fetch(`/admin/repository/folder/${folderId}/visibility`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                        },
+                        body: JSON.stringify(body)
+                    });
+                    const data = await response.json();
+                    Swal.close();
+                    if (!response.ok || !data.success) {
+                        throw new Error(data.message || 'Gagal mengubah visibilitas folder.');
+                    }
+                    showToast('Berhasil', data.message, 'success', 2500);
+                    setTimeout(() => window.location.reload(), 600);
+                } catch (err) {
+                    Swal.close();
+                    Swal.fire('Gagal', err.message || 'Terjadi kesalahan jaringan.', 'error');
+                }
+            }
+
+            document.getElementById('btn-toggle-folder-visibility')?.addEventListener('click', function () {
+                const folderId = this.dataset.folderId;
+                const currentlyPublic = this.dataset.isPublic === '1';
+                toggleFolderVisibility(folderId, !currentlyPublic);
+            });
+
+            document.getElementById('btn-copy-public-link')?.addEventListener('click', function () {
+                const url = this.dataset.url;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(url).then(() => {
+                        showToast('Link Disalin!', 'Link Public View berhasil disalin ke clipboard.', 'success', 2000);
+                    });
+                } else {
+                    prompt('Salin link Public View:', url);
+                }
             });
 
             async function handleContextAction(e) {
@@ -1200,6 +1321,13 @@
                     setTimeout(() => {
                         Swal.close(); // kalau user navigate back, harus close
                     }, 1500);
+                } else if (action === 'open' && type === 'file') {
+                    window.open(`/admin/repository/file/${id}/view`, '_blank');
+                } else if (action === 'toggle-visibility' && type === 'folder') {
+                    const currentlyPublic = contextMenuTarget.dataset.public === '1';
+                    toggleFolderVisibility(id, !currentlyPublic);
+                } else if (action === 'open-public' && type === 'folder') {
+                    window.open(`/repository/${id}/publicview`, '_blank');
                 } else if (action === 'rename') {
                     showRenameModal(type, id, name);
                 } else if (action === 'download' && type === 'file') {
