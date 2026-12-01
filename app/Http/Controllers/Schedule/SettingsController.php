@@ -12,7 +12,7 @@ class SettingsController extends Controller
 {
     public function index(): View
     {
-        $periods = Period::withCount(['classSections'])
+        $periods = Period::withCount(['classSections', 'labSessions'])
             ->orderBy('academic_year', 'desc')
             ->orderBy('semester', 'desc')
             ->get();
@@ -36,17 +36,26 @@ class SettingsController extends Controller
         ]);
 
         $name = trim($validated['name']);
-        $semester = 'GASAL';
-        $year = '2024/2025';
+        $semester = null;
+        $year = null;
 
-        if (preg_match('/^(Gasal|Genap)\s+(.+)$/i', $name, $m)) {
+        if (preg_match('/^(Gasal|Genap)\s+(\d{4}\/\d{4})$/i', $name, $m)) {
+            $semester = strtoupper($m[1]);
+            $year = trim($m[2]);
+        } elseif (preg_match('/^(Gasal|Genap)\s+(.+)$/i', $name, $m)) {
             $semester = strtoupper($m[1]);
             $year = trim($m[2]);
         } elseif (preg_match('/(\d{4}\/\d{4})/', $name, $m)) {
             $year = $m[1];
             if (stripos($name, 'genap') !== false) {
                 $semester = 'GENAP';
+            } elseif (stripos($name, 'gasal') !== false || stripos($name, 'ganjil') !== false) {
+                $semester = 'GASAL';
             }
+        }
+
+        if (! $semester || ! $year) {
+            return back()->with('error', 'Format nama periode tidak valid. Gunakan format "Gasal YYYY/YYYY" atau "Genap YYYY/YYYY" (contoh: Gasal 2026/2027).');
         }
 
         // Check if exists
@@ -78,25 +87,27 @@ class SettingsController extends Controller
         ]);
 
         $name = trim($validated['name']);
-        if (preg_match('/^(Gasal|Genap)\s+(.+)$/i', $name, $m)) {
-            $semester = strtoupper($m[1]);
-            $year = trim($m[2]);
-
-            // Check unique
-            $exists = Period::where('academic_year', $year)
-                ->where('semester', $semester)
-                ->where('id', '!=', $period->id)
-                ->exists();
-
-            if ($exists) {
-                return back()->with('error', "Periode {$semester} {$year} sudah ada.");
-            }
-
-            $period->update([
-                'academic_year' => $year,
-                'semester' => $semester,
-            ]);
+        if (! preg_match('/^(Gasal|Genap)\s+(.+)$/i', $name, $m)) {
+            return back()->with('error', 'Format nama periode tidak valid. Gunakan format "Gasal YYYY/YYYY" atau "Genap YYYY/YYYY" (contoh: Gasal 2026/2027).');
         }
+
+        $semester = strtoupper($m[1]);
+        $year = trim($m[2]);
+
+        // Check unique
+        $exists = Period::where('academic_year', $year)
+            ->where('semester', $semester)
+            ->where('id', '!=', $period->id)
+            ->exists();
+
+        if ($exists) {
+            return back()->with('error', "Periode {$semester} {$year} sudah ada.");
+        }
+
+        $period->update([
+            'academic_year' => $year,
+            'semester' => $semester,
+        ]);
 
         return back()->with('success', "Nama periode berhasil diubah menjadi '{$period->name}'.");
     }
