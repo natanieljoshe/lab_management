@@ -16,11 +16,12 @@
         </div>
         <div class="flex items-center space-x-3 flex-shrink-0">
             <a href="{{ route('import.template') }}" 
+               onclick="showToast('Mengunduh Template', 'File Template_Jadwal_Kelas.xlsx sedang diunduh...', 'info', 2500)"
                class="inline-flex items-center px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-sm transition">
                 <svg class="w-4 h-4 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                 Unduh Template Excel
             </a>
-            <button @click="showManualModal = true"
+            <button @click="openManualModal()"
                     class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                 Tambah Kelas Manual
@@ -75,6 +76,10 @@
                         <input type="checkbox" x-model="overwriteExisting" class="rounded text-indigo-600 focus:ring-indigo-500">
                         <span>Timpa data kelas periode ini</span>
                     </label>
+                    <button type="button" @click="cancelPreview()"
+                            class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition cursor-pointer">
+                        Batal Pratinjau
+                    </button>
                     <button @click="commitImport()" :disabled="isCommitting"
                             class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition disabled:opacity-50 inline-flex items-center cursor-pointer">
                         <svg x-show="isCommitting" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
@@ -147,16 +152,19 @@
             </div>
 
             <!-- Search and Filters Form -->
-            <form method="GET" action="{{ route('import.index') }}" class="flex flex-wrap items-center gap-2">
+            <form method="GET" action="{{ route('import.index') }}" onsubmit="showLoadingToast('Memfilter data kelas...')" class="flex flex-wrap items-center gap-2">
                 <!-- Search input -->
-                <div class="relative">
+                <div class="relative flex items-center">
                     <input type="text" name="search" value="{{ $search }}" placeholder="Cari matakuliah / seksi..." 
-                           class="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500 w-44 sm:w-56">
+                           class="pl-8 pr-3 py-1.5 text-xs rounded-l-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500 w-40 sm:w-52">
                     <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <button type="submit" class="px-2.5 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-r-xl border border-indigo-600 transition cursor-pointer">
+                        Cari
+                    </button>
                 </div>
 
                 <!-- Semester filter -->
-                <select name="semester" onchange="this.form.submit()" class="py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                <select name="semester" onchange="showLoadingToast('Memfilter semester...'); this.form.submit()" class="py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
                     <option value="">Semua Sem</option>
                     @foreach([1, 2, 3, 4, 5, 6, 7, 8] as $s)
                         <option value="{{ $s }}" {{ $semester == $s ? 'selected' : '' }}>Sem {{ $s }}</option>
@@ -164,7 +172,7 @@
                 </select>
 
                 <!-- Day filter -->
-                <select name="day" onchange="this.form.submit()" class="py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                <select name="day" onchange="showLoadingToast('Memfilter hari...'); this.form.submit()" class="py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
                     <option value="">Semua Hari</option>
                     @foreach($days as $d)
                         <option value="{{ $d }}" {{ $selectedDay == $d ? 'selected' : '' }}>{{ $d }}</option>
@@ -172,7 +180,7 @@
                 </select>
 
                 @if($search || $semester || $selectedDay)
-                    <a href="{{ route('import.index') }}" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition" title="Reset Filter">
+                    <a href="{{ route('import.index') }}" onclick="showLoadingToast('Mereset filter...')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition" title="Reset Filter">
                         Reset
                     </a>
                 @endif
@@ -251,7 +259,7 @@
                                     </button>
 
                                     <!-- Delete Button -->
-                                    <form action="{{ route('import.section.destroy', $sec) }}" method="POST" onsubmit="return confirm('Hapus seksi kelas {{ $sec->course->name }} ({{ $sec->label }})?')">
+                                    <form action="{{ route('import.section.destroy', $sec) }}" method="POST" onsubmit="return confirmFormSwal(event, 'Hapus Seksi Kelas?', 'Hapus seksi kelas {{ addslashes($sec->course->name) }} ({{ addslashes($sec->label) }}) beserta jadwal pertemuannya?', 'Ya, Hapus!', 'warning', 'Menghapus Seksi...')">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition cursor-pointer">
@@ -289,7 +297,7 @@
                 </button>
             </div>
 
-            <form action="{{ route('import.meeting.store') }}" method="POST" class="space-y-4 text-xs">
+            <form action="{{ route('import.meeting.store') }}" method="POST" @submit="submitManualForm($event)" class="space-y-4 text-xs">
                 @csrf
                 <div>
                     <label class="block font-semibold mb-1">Mata Kuliah</label>
@@ -342,7 +350,7 @@
                 </div>
 
                 <div class="flex justify-end space-x-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                    <button type="button" @click="showManualModal = false" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer">
+                    <button type="button" @click="showManualModal = false; showToast('Dibatalkan', 'Penambahan kelas manual dibatalkan.', 'info', 1500)" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer">
                         Batal
                     </button>
                     <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
@@ -365,7 +373,7 @@
                 </button>
             </div>
 
-            <form :action="'{{ url('/admin/academics-schedule/import/section') }}/' + editForm.id" method="POST" class="space-y-4 text-xs">
+            <form :action="'{{ url('/admin/academics-schedule/import/section') }}/' + editForm.id" method="POST" @submit="submitEditForm($event)" class="space-y-4 text-xs">
                 @csrf
                 @method('PUT')
                 <div>
@@ -418,7 +426,7 @@
                 </div>
 
                 <div class="flex justify-end space-x-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                    <button type="button" @click="showEditModal = false" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer">
+                    <button type="button" @click="showEditModal = false; showToast('Dibatalkan', 'Perubahan data seksi kelas dibatalkan.', 'info', 1500)" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer">
                         Batal
                     </button>
                     <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
@@ -455,6 +463,11 @@ function importManager() {
             room_id: ''
         },
 
+        openManualModal() {
+            this.showManualModal = true;
+            showToast('Tambah Kelas Manual', 'Silakan lengkapi formulir jadwal pertemuan kelas.', 'info', 2000);
+        },
+
         openEditModal(data) {
             this.editForm = {
                 id: data.id,
@@ -469,11 +482,82 @@ function importManager() {
             this.showEditModal = true;
         },
 
+        validateTimeRange(startTime, endTime) {
+            const timeRegex = /^(\d{1,2}):(\d{2})$/;
+            const mStart = (startTime || '').trim().match(timeRegex);
+            const mEnd = (endTime || '').trim().match(timeRegex);
+            if (!mStart || !mEnd) {
+                return { valid: false, message: 'Format jam harus HH:MM (contoh: 07:30).' };
+            }
+            const startMin = parseInt(mStart[1], 10) * 60 + parseInt(mStart[2], 10);
+            const endMin = parseInt(mEnd[1], 10) * 60 + parseInt(mEnd[2], 10);
+            if (endMin <= startMin) {
+                return { valid: false, message: 'Jam selesai harus lebih besar dari jam mulai.' };
+            }
+            return { valid: true };
+        },
+
+        submitManualForm(event) {
+            const form = event.target;
+            const startTime = form.querySelector('[name="start_time"]')?.value || '';
+            const endTime = form.querySelector('[name="end_time"]')?.value || '';
+            const check = this.validateTimeRange(startTime, endTime);
+            if (!check.valid) {
+                event.preventDefault();
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Format Waktu Tidak Valid',
+                    text: check.message,
+                    confirmButtonText: 'Perbaiki',
+                    customClass: { confirmButton: 'swal2-confirm bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                });
+                return;
+            }
+            showLoading('Menyimpan Pertemuan Kelas...', 'Mohon tunggu sebentar');
+        },
+
+        submitEditForm(event) {
+            const check = this.validateTimeRange(this.editForm.start_time, this.editForm.end_time);
+            if (!check.valid) {
+                event.preventDefault();
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Format Waktu Tidak Valid',
+                    text: check.message,
+                    confirmButtonText: 'Perbaiki',
+                    customClass: { confirmButton: 'swal2-confirm bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                });
+                return;
+            }
+            showLoading('Menyimpan Perubahan...', 'Mohon tunggu sebentar');
+        },
+
+        validateExcelFile(file) {
+            if (!file) return false;
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!['xlsx', 'xls'].includes(ext)) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Format File Tidak Didukung',
+                    text: 'Silakan pilih file Excel dengan ekstensi .xlsx atau .xls.',
+                    confirmButtonText: 'Mengerti',
+                    customClass: { confirmButton: 'swal2-confirm bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                });
+                return false;
+            }
+            return true;
+        },
+
         handleFileSelect(event) {
             const files = event.target.files;
             if (files.length > 0) {
+                if (!this.validateExcelFile(files[0])) {
+                    event.target.value = '';
+                    return;
+                }
                 this.selectedFile = files[0];
                 this.fileName = this.selectedFile.name;
+                showToast('File Dipilih', `File "${this.fileName}" siap dipratinjau.`, 'info', 2500);
             }
         },
 
@@ -481,9 +565,18 @@ function importManager() {
             this.isDragging = false;
             const files = event.dataTransfer.files;
             if (files.length > 0) {
+                if (!this.validateExcelFile(files[0])) return;
                 this.selectedFile = files[0];
                 this.fileName = this.selectedFile.name;
+                showToast('File Dipilih', `File "${this.fileName}" siap dipratinjau.`, 'info', 2500);
             }
+        },
+
+        cancelPreview() {
+            this.previewData = null;
+            this.selectedFile = null;
+            this.fileName = '';
+            showToast('Pratinjau Ditutup', 'Data pratinjau Excel telah dibersihkan.', 'info', 2000);
         },
 
         formatMin(min) {
@@ -493,9 +586,19 @@ function importManager() {
         },
 
         async uploadAndPreview() {
-            if (!this.selectedFile) return;
+            if (!this.selectedFile) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Pilih File Terlebih Dahulu',
+                    text: 'Silakan pilih atau seret file Excel (.xlsx / .xls) sebelum melakukan pratinjau.',
+                    confirmButtonText: 'OK',
+                    customClass: { confirmButton: 'swal2-confirm bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                });
+                return;
+            }
             this.isLoading = true;
             this.previewData = null;
+            showLoading('Membaca File Excel...', 'Sedang melakukan parsing jadwal pertemuan kelas...');
 
             const formData = new FormData();
             formData.append('file', this.selectedFile);
@@ -510,20 +613,66 @@ function importManager() {
                 });
                 const data = await res.json();
                 this.isLoading = false;
+                Swal.close();
                 if (data.success) {
                     this.previewData = data;
+                    if (data.total_meetings === 0) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Tidak Ada Data Pertemuan',
+                            text: 'File Excel berhasil dibaca tetapi tidak ditemukan baris jadwal yang valid.',
+                            confirmButtonText: 'Periksa',
+                            customClass: { confirmButton: 'swal2-confirm bg-amber-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                        });
+                    } else {
+                        showToast('Pratinjau Berhasil!', `Ditemukan ${data.total_meetings} data jadwal pertemuan kelas.`, 'success', 3000);
+                    }
                 } else {
-                    alert('Gagal memproses file: ' + data.message);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Memproses File',
+                        text: data.message || 'File Excel tidak dapat diproses.',
+                        confirmButtonText: 'Tutup',
+                        customClass: { confirmButton: 'swal2-confirm bg-rose-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                    });
                 }
             } catch (err) {
                 this.isLoading = false;
+                Swal.close();
                 console.error(err);
-                alert('Terjadi kesalahan jaringan.');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kesalahan Jaringan',
+                    text: 'Terjadi kesalahan saat mengunggah atau membaca file Excel.',
+                    confirmButtonText: 'Tutup',
+                    customClass: { confirmButton: 'swal2-confirm bg-rose-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                });
             }
         },
 
         async commitImport() {
+            if (!this.previewData) return;
+
+            const confirmRes = await Swal.fire({
+                icon: this.overwriteExisting ? 'warning' : 'question',
+                title: 'Konfirmasi Impor ke Database?',
+                text: this.overwriteExisting
+                    ? `Data kelas periode ini akan ditimpa dengan ${this.previewData.total_meetings} pertemuan dari file Excel.`
+                    : `Sebanyak ${this.previewData.total_meetings} pertemuan akan digabungkan ke periode ini.`,
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Simpan Sekarang!',
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+                customClass: {
+                    confirmButton: 'swal2-confirm bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg font-semibold ml-2',
+                    cancelButton: 'swal2-cancel bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2 rounded-lg font-semibold'
+                }
+            });
+
+            if (!confirmRes.isConfirmed) return;
+
             this.isCommitting = true;
+            showLoading('Menyimpan ke Database...', 'Sedang menyimpan seksi kelas dan jadwal pertemuan...');
             try {
                 const res = await fetch("{{ route('import.commit') }}", {
                     method: 'POST',
@@ -535,16 +684,37 @@ function importManager() {
                 });
                 const data = await res.json();
                 this.isCommitting = false;
+                Swal.close();
                 if (data.success) {
-                    alert(data.message);
+                    window.queueToastAfterReload('Impor Berhasil!', data.message, 'success', 3500);
+                    await Swal.fire({
+                        icon: 'success',
+                        title: 'Impor Berhasil!',
+                        text: data.message,
+                        confirmButtonText: 'Muat Ulang Data',
+                        customClass: { confirmButton: 'swal2-confirm bg-emerald-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                    });
                     window.location.reload();
                 } else {
-                    alert('Gagal menyimpan: ' + data.message);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Menyimpan Impor',
+                        text: data.message || 'Gagal menyimpan data ke database.',
+                        confirmButtonText: 'Tutup',
+                        customClass: { confirmButton: 'swal2-confirm bg-rose-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                    });
                 }
             } catch (err) {
                 this.isCommitting = false;
+                Swal.close();
                 console.error(err);
-                alert('Terjadi kesalahan jaringan.');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kesalahan Jaringan',
+                    text: 'Terjadi kesalahan jaringan saat menyimpan hasil impor.',
+                    confirmButtonText: 'Tutup',
+                    customClass: { confirmButton: 'swal2-confirm bg-rose-600 text-white px-5 py-2 rounded-lg font-semibold' }
+                });
             }
         }
     }

@@ -50,7 +50,7 @@ class ImportController extends Controller
         $period = $this->getActivePeriod();
 
         $query = ClassSection::where('period_id', $period->id)
-            ->with(['course', 'classMeetings.room']);
+            ->with(['course', 'classMeetings.room', 'meetings.room']);
 
         if ($request->filled('search')) {
             $search = $request->query('search');
