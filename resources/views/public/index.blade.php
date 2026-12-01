@@ -7,6 +7,29 @@
 
     <script src="https://cdn.tailwindcss.com?plugins=forms,typography,aspect-ratio,line-clamp"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function showToast(title, message = '', type = 'info', autoHideTimeout = 2000) {
+            Swal.fire({
+                title: title,
+                text: message,
+                icon: type,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: autoHideTimeout,
+                timerProgressBar: true
+            });
+        }
+        function showLoading(title = 'Memuat...', text = 'Mohon tunggu sebentar') {
+            Swal.fire({
+                title: title,
+                text: text,
+                allowOutsideClick: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+        }
+    </script>
     <style>
         [x-cloak] { display: none !important; }
     </style>
@@ -24,12 +47,13 @@
     <!-- Floating button to restore navbar when closed / in full screen mode -->
     <div x-show="!showNavbar" x-cloak class="fixed top-3 right-4 z-50 no-print flex items-center space-x-2">
         <a href="{{ $pathUrl }}" 
+           onclick="showLoading('Membuka Analisis Path...', 'Sedang menghitung opsi path jadwal...')"
            class="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-xl shadow-purple-600/30 transition transform hover:scale-105 cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
             <span>View Path</span>
         </a>
 
-        <button @click="showNavbar = true" 
+        <button @click="showNavbar = true; showToast('Menu & Filter Dibuka', 'Panel navigasi dan filter ditampilkan kembali.', 'info', 1500)" 
                 class="inline-flex items-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-600/30 transition transform hover:scale-105 cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
             <span>Buka Filter & Menu</span>
@@ -86,6 +110,7 @@
                             <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Pilih Periode Semester</div>
                             @foreach($allPeriods as $p)
                                 <a href="{{ route('public.schedule', ['period_id' => $p->id]) }}" 
+                                   onclick="showLoading('Memuat Periode...', 'Memuat jadwal periode {{ addslashes($p->name) }}...')"
                                    class="px-3 py-2 text-xs flex items-center justify-between hover:bg-slate-50 transition {{ $p->id === $period->id ? 'font-bold text-indigo-600 bg-indigo-50/50' : 'text-slate-700' }}">
                                     <span>{{ $p->name }}</span>
                                     @if($p->id === $period->id)
@@ -98,6 +123,7 @@
 
                     <!-- View Path Button (Navigates to /{slug}/path or /public/path) -->
                     <a href="{{ $pathUrl }}" 
+                       onclick="showLoading('Membuka Analisis Path...', 'Sedang menghitung opsi path jadwal...')"
                        class="inline-flex items-center px-3 py-1.5 border border-purple-300 rounded-lg text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 shadow-sm transition">
                         <svg class="w-4 h-4 mr-1 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
                         <span>View Path</span>
@@ -105,13 +131,14 @@
 
                     <!-- Download Excel Button -->
                     <a href="{{ route('export.excel', ['period_id' => $period->id]) }}" 
+                       onclick="showToast('Mengunduh Excel', 'Jadwal Excel sedang diunduh...', 'info', 2500)"
                        class="inline-flex items-center px-3 py-1.5 border border-emerald-300 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 shadow-sm transition">
                         <svg class="w-4 h-4 mr-1 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                         <span>Unduh Excel</span>
                     </a>
 
                     <!-- Close Navbar (Full Screen Schedule Grid Mode) -->
-                    <button @click="showNavbar = false" 
+                    <button @click="showNavbar = false; showToast('Mode Layar Penuh', 'Gunakan tombol di kanan atas untuk membuka filter kembali.', 'info', 2000)" 
                             class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer"
                             title="Tutup Filter untuk Mode Layar Penuh">
                         <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
@@ -124,14 +151,14 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
                 <!-- Day Selector Tabs: Semua Hari, Senin, Selasa, Rabu, Kamis, Jumat -->
                 <div class="flex items-center space-x-1 bg-slate-100 p-1 rounded-xl overflow-x-auto">
-                    <button @click="activeDay = 'all'" 
+                    <button @click="selectDay('all')" 
                             class="px-3 py-1 rounded-lg text-xs font-semibold transition flex-shrink-0 flex items-center space-x-1 cursor-pointer"
                             :class="activeDay === 'all' ? 'bg-indigo-600 text-white shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900'">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
                         <span>Semua Hari</span>
                     </button>
                     <template x-for="day in days" :key="day">
-                        <button @click="activeDay = day" 
+                        <button @click="selectDay(day)" 
                                 class="px-3 py-1 rounded-lg text-xs font-semibold transition flex-shrink-0 cursor-pointer"
                                 :class="activeDay === day ? 'bg-white text-indigo-600 shadow-sm font-bold' : 'text-slate-600 hover:text-slate-900'"
                                 x-text="day">
@@ -159,9 +186,13 @@
                     <select x-model="selectedSemester" class="w-full py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
                         <option value="">Semua Semester</option>
                         <option value="1">Semester 1</option>
+                        <option value="2">Semester 2</option>
                         <option value="3">Semester 3</option>
+                        <option value="4">Semester 4</option>
                         <option value="5">Semester 5</option>
+                        <option value="6">Semester 6</option>
                         <option value="7">Semester 7</option>
+                        <option value="8">Semester 8</option>
                     </select>
                 </div>
 
@@ -521,6 +552,13 @@ function publicScheduleManager() {
         resetDimensions() {
             this.colWidths = {};
             this.rowHeights = {};
+            showToast('Ukuran Direset', 'Ukuran baris dan kolom dikembalikan ke semula.', 'info', 1800);
+        },
+
+        selectDay(day) {
+            if (this.activeDay === day) return;
+            this.activeDay = day;
+            showToast(day === 'all' ? 'Semua Hari' : `Hari ${day}`, day === 'all' ? 'Menampilkan jadwal seluruh hari.' : `Menampilkan jadwal hari ${day}.`, 'info', 1400);
         },
 
         startColResize(e, roomId) {
@@ -599,7 +637,7 @@ function publicScheduleManager() {
 
         get filteredRooms() {
             if (!this.selectedRoom) return this.rooms;
-            return this.rooms.filter(r => r.id === parseInt(this.selectedRoom));
+            return this.rooms.filter(r => String(r.id) === String(this.selectedRoom));
         },
 
         formatTime(minutes) {

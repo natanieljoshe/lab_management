@@ -240,6 +240,9 @@ class PublicScheduleController extends Controller
             ->filter(fn ($s) => in_array(strtolower($s['status'] ?? ''), ['placed', 'scheduled']))
             ->map(function ($s) use ($sections, $roomsById) {
                 $sec = $sections->get($s['class_section_id']);
+                if (! $sec || ! $sec->course) {
+                    return null;
+                }
                 $roomId = $s['lab_id'] ?? $s['room_id'] ?? null;
                 $room = $roomsById->get($roomId);
 
@@ -257,6 +260,7 @@ class PublicScheduleController extends Controller
                     'is_manual_placed' => $s['is_manual_placed'] ?? false,
                 ];
             })
+            ->filter()
             ->values();
     }
 }

@@ -7,6 +7,29 @@
 
     <script src="https://cdn.tailwindcss.com?plugins=forms,typography,aspect-ratio,line-clamp"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function showToast(title, message = '', type = 'info', autoHideTimeout = 2000) {
+            Swal.fire({
+                title: title,
+                text: message,
+                icon: type,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: autoHideTimeout,
+                timerProgressBar: true
+            });
+        }
+        function showLoading(title = 'Memuat...', text = 'Mohon tunggu sebentar') {
+            Swal.fire({
+                title: title,
+                text: text,
+                allowOutsideClick: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+        }
+    </script>
     <style>
         [x-cloak] { display: none !important; }
     </style>
@@ -24,7 +47,7 @@
     <header class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30 no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center space-x-3">
-                <a href="{{ $backUrl }}" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Kembali ke Grid Jadwal">
+                <a href="{{ $backUrl }}" onclick="showLoading('Kembali ke Grid Jadwal...', 'Mohon tunggu sebentar')" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Kembali ke Grid Jadwal">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
                 </a>
                 <div>
@@ -39,11 +62,11 @@
             </div>
 
             <div class="flex items-center space-x-2">
-                <button onclick="window.print()" class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">
+                <button onclick="showToast('Menyiapkan Cetakan...', 'Membuka dialog cetak browser...', 'info', 2000); setTimeout(() => window.print(), 250)" class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer">
                     <svg class="w-4 h-4 mr-1 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
                     <span>Cetak Path</span>
                 </button>
-                <a href="{{ $backUrl }}" class="inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+                <a href="{{ $backUrl }}" onclick="showLoading('Kembali ke Grid Jadwal...', 'Mohon tunggu sebentar')" class="inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
                     <span>Kembali ke Grid Jadwal</span>
                 </a>
             </div>
@@ -55,6 +78,7 @@
             <div class="flex items-center space-x-1.5 overflow-x-auto">
                 @foreach([1, 2, 3, 4, 5, 6, 7, 8] as $sem)
                     <a href="?semester={{ $sem }}" 
+                       onclick="showLoading('Menganalisis Semester {{ $sem }}...', 'Sedang menghitung kombinasi path...')"
                        class="px-3 py-1 rounded-lg text-xs font-bold transition flex-shrink-0 {{ $selectedSemester === $sem ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700' }}">
                         Semester {{ $sem }}
                     </a>
@@ -180,7 +204,7 @@
                     Untuk Semester {{ $selectedSemester }}, belum ada kombinasi seksi yang sepenuhnya bebas dari tabrakan jadwal atau belum ada matkul wajib yang terjadwal.
                 </p>
                 <div class="pt-2">
-                    <a href="{{ $backUrl }}" class="inline-flex items-center px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+                    <a href="{{ $backUrl }}" onclick="showLoading('Kembali ke Grid Jadwal...', 'Mohon tunggu sebentar')" class="inline-flex items-center px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
                         Kembali ke Jadwal Utama
                     </a>
                 </div>
