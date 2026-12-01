@@ -12,13 +12,19 @@ class SetController extends Controller
 {
     public function index()
     {
-        $labs = Labs::orderBy('name')->get();
-        $sets = Set::with(['items.type', 'items.desk.lab', 'items.components', 'items.repairs' => function($q) {
-            $q->whereIn('repairs_items.status', [0, 1]);
-        }])->orderBy('name')->get();
-        
-        $types = \App\Models\Type::orderBy('name')->get();
-        $specification = \App\Models\SpecAttributes::with('specValues')->orderBy('name')->get();
+        $labs = Labs::select('id', 'name')->orderBy('name')->get();
+        $sets = Set::with([
+            'items:id,set_id,type_id,desk_id,lab_id,name',
+            'items.type:id,name',
+            'items.desk:id,lab_id,location',
+            'items.desk.lab:id,name',
+        ])->orderBy('name')->get();
+
+        $types = \App\Models\Type::select('id', 'name')->orderBy('name')->get();
+        $specification = \App\Models\SpecAttributes::with('specValues:id,spec_attribute_id,value')
+            ->select('id', 'name')
+            ->orderBy('name')
+            ->get();
 
         return view('admin.sets', [
             'sets' => $sets,
