@@ -382,7 +382,7 @@
                                                                 <div class="font-bold truncate text-[10px] leading-tight" x-text="session.section.course.name"></div>
                                                                 <div class="flex items-center justify-between text-[9px] opacity-90 leading-tight"
                                                                      :class="colWidths[room.id] && colWidths[room.id] < 80 ? 'hidden' : ''">
-                                                                    <span x-text="session.type.toUpperCase() + ' ' + session.section.label"></span>
+                                                                    <span x-text="session.type.toUpperCase() + ' ' + (session.group_label || session.section.label)"></span>
                                                                     <span class="font-mono text-[9px]" x-text="formatTime(session.start_min) + '-' + formatTime(session.end_min)"></span>
                                                                 </div>
                                                             </div>
@@ -453,7 +453,7 @@
                                   'bg-amber-100 text-amber-800': selectedSession.type === 'responsi',
                                   'bg-slate-200 text-slate-800': !selectedSession.type
                               }"
-                              x-text="(selectedSession.type ? selectedSession.type.toUpperCase() : 'KELAS KULIAH') + ' ' + selectedSession.section.label">
+                              x-text="(selectedSession.type ? selectedSession.type.toUpperCase() : 'KELAS KULIAH') + ' ' + (selectedSession.group_label || selectedSession.section.label)">
                         </span>
                         <h3 class="font-bold text-base text-slate-900 mt-1" x-text="selectedSession.section.course.name"></h3>
                         <p class="text-xs text-slate-400 font-mono" x-text="selectedSession.section.course.code"></p>
@@ -478,7 +478,7 @@
                     </div>
                     <div class="flex justify-between">
                         <span class="text-slate-500">Peserta Terdaftar:</span>
-                        <span class="font-semibold text-slate-800" x-text="selectedSession.section.enrollment + ' Mahasiswa'"></span>
+                        <span class="font-semibold text-slate-800" x-text="(selectedSession.enrollment || selectedSession.section.enrollment) + ' Mahasiswa'"></span>
                     </div>
                 </div>
 

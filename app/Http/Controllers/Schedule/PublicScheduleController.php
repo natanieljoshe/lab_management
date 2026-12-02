@@ -249,6 +249,8 @@ class PublicScheduleController extends Controller
                 return (object) [
                     'id' => $s['id'],
                     'type' => $s['type'] ?? strtolower($s['session_type'] ?? 'praktikum'),
+                    'group_label' => $s['group_label'] ?? null,
+                    'enrollment' => $s['enrollment'] ?? null,
                     'day' => $s['day'] ?? (isset($s['day_of_week']) ? [1=>'Senin',2=>'Selasa',3=>'Rabu',4=>'Kamis',5=>'Jumat',6=>'Sabtu',0=>'Minggu'][$s['day_of_week']] ?? 'Senin' : 'Senin'),
                     'start_min' => (int) $s['start_min'],
                     'end_min' => (int) $s['end_min'],

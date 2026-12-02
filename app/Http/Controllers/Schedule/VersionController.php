@@ -89,6 +89,8 @@ class VersionController extends Controller
                     'id' => $s->id,
                     'class_section_id' => $s->class_section_id,
                     'session_type' => $s->session_type,
+                    'group_label' => $s->group_label,
+                    'enrollment' => $s->enrollment,
                     'type' => $s->type,
                     'duration_min' => $s->duration_min,
                     'day_of_week' => $s->day_of_week,

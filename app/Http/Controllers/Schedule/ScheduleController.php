@@ -176,6 +176,8 @@ class ScheduleController extends Controller
                 'schedule_id' => $version->id,
                 'class_section_id' => $s['class_section_id'],
                 'session_type' => $s['session_type'] ?? ($s['type'] ?? 'PRAKTIKUM'),
+                'group_label' => $s['group_label'] ?? null,
+                'enrollment' => $s['enrollment'] ?? null,
                 'type' => $s['type'] ?? strtolower($s['session_type'] ?? 'praktikum'),
                 'duration_min' => (int) ($s['duration_min'] ?? 120),
                 'day_of_week' => $dayOfWeek,
@@ -292,6 +294,8 @@ class ScheduleController extends Controller
                 'id' => $s->id,
                 'class_section_id' => $s->class_section_id,
                 'session_type' => $s->session_type,
+                'group_label' => $s->group_label,
+                'enrollment' => $s->enrollment,
                 'type' => $s->type,
                 'duration_min' => $s->duration_min,
                 'day_of_week' => $s->day_of_week,
@@ -357,8 +361,9 @@ class ScheduleController extends Controller
                 if (! $room->is_active) {
                     $violations[] = "Ruangan {$room->name} tidak aktif.";
                 }
-                if ($section && $section->enrollment > $room->capacity) {
-                    $violations[] = "Kapasitas ruangan ({$room->capacity}) tidak mencukupi untuk {$section->enrollment} mahasiswa (Kapasitas kurang).";
+                $effectiveEnrollment = (int) ($targetSnap['enrollment'] ?? ($section ? $section->enrollment : 0));
+                if ($effectiveEnrollment > $room->capacity) {
+                    $violations[] = "Kapasitas ruangan ({$room->capacity}) tidak mencukupi untuk {$effectiveEnrollment} mahasiswa (Kapasitas kurang).";
                 }
                 if ($this->slotCalendar->isTimeOverlappingForbidden($day, $startMin, $endMin)) {
                     $violations[] = "Slot waktu tumpang tindih dengan jam KU / jam kemahasiswaan pada hari {$day}.";
@@ -388,7 +393,13 @@ class ScheduleController extends Controller
                     if ($this->constraintChecker->intervalsOverlap($startMin, $endMin, $otherStart, $otherEnd)) {
                         $otherRoomId = $other['lab_id'] ?? $other['room_id'] ?? null;
                         if ($other['class_section_id'] === $targetSnap['class_section_id']) {
-                            $violations[] = "Tumpang tindih dengan sesi lain dari seksi yang sama.";
+                            $sameTypeDifferentGroup = (($other['session_type'] ?? null) === ($targetSnap['session_type'] ?? null))
+                                && ! empty($targetSnap['group_label'])
+                                && ! empty($other['group_label'])
+                                && $other['group_label'] !== $targetSnap['group_label'];
+                            if (! $sameTypeDifferentGroup) {
+                                $violations[] = "Tumpang tindih dengan sesi lain dari seksi yang sama.";
+                            }
                         } elseif ($otherRoomId === $room->id) {
                             $violations[] = "Bentrok ruangan {$room->name} dengan sesi lain pada draft ini.";
                         }

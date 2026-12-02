@@ -353,7 +353,7 @@
                                                                 </div>
                                                                 <div class="flex items-center justify-between text-[10px] mt-0.5 opacity-90"
                                                                      :class="(colWidths[room.id] && colWidths[room.id] < 85) || (rowHeights[slotIndex] && rowHeights[slotIndex] < 45) ? 'hidden' : ''">
-                                                                    <span x-text="((session.type || session.session_type || 'PRAKTIKUM') + ' ' + (session.section?.label || session.section?.name || '')).toUpperCase()"></span>
+                                                                    <span x-text="((session.type || session.session_type || 'PRAKTIKUM') + ' ' + (session.group_label || session.section?.label || session.section?.name || '')).toUpperCase()"></span>
                                                                     <span x-text="formatTime(session.start_min) + '-' + formatTime(session.end_min)"></span>
                                                                 </div>
                                                                 <!-- Lock toggle button overlay on hover -->
@@ -454,12 +454,12 @@
                             <span class="font-bold text-xs text-slate-900 dark:text-white" x-text="item.section?.course?.name || item.section?.course?.nama || ''"></span>
                             <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold"
                                   :class="(item.type || item.session_type || '').toLowerCase() === 'praktikum' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'"
-                                  x-text="((item.type || item.session_type || 'PRAKTIKUM') + ' ' + (item.section?.label || item.section?.name || '')).toUpperCase()">
+                                  x-text="((item.type || item.session_type || 'PRAKTIKUM') + ' ' + (item.group_label || item.section?.label || item.section?.name || '')).toUpperCase()">
                             </span>
                         </div>
                         <div class="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
                             <span>Durasi: <strong x-text="item.duration_min + ' menit'"></strong></span>
-                            <span>Mhs: <strong x-text="item.section?.enrollment || 0"></strong></span>
+                            <span>Mhs: <strong x-text="item.enrollment || item.section?.enrollment || 0"></strong></span>
                         </div>
                         <template x-if="item.unscheduled_reason">
                             <div class="mt-2 text-[10px] text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 p-1.5 rounded border border-rose-200 dark:border-rose-900/50 flex items-start space-x-1">
@@ -1037,7 +1037,7 @@ function scheduleManager() {
             // Quick client-side check
             const duration = this.draggedSession.duration_min;
             const targetEnd = slot.start + duration;
-            const isValid = ((this.draggedSession.section?.enrollment || 0) <= room.capacity);
+            const isValid = ((this.draggedSession.enrollment || this.draggedSession.section?.enrollment || 0) <= room.capacity);
 
             this.dragOverCell = {
                 day: day,
