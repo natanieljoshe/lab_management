@@ -6,6 +6,18 @@
 
 @section('content')
 <div x-data="versionManager()" class="p-6 max-w-6xl mx-auto space-y-6">
+    <!-- Page Header with Active Period -->
+    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Draft Jadwal</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Kelola versi draft jadwal dan pengaturan publikasi link publik.</p>
+        </div>
+        <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex-shrink-0">
+            <span>Periode Aktif:</span>
+            <span class="font-bold">{{ $period->name }}</span>
+        </div>
+    </div>
+
     <!-- Versions / Drafts List -->
     <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">

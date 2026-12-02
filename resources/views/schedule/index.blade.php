@@ -6,6 +6,18 @@
 
 @section('content')
 <div x-data="scheduleManager()" x-init="init()" class="h-full flex flex-col p-4 space-y-4">
+    <!-- Page Header with Active Period -->
+    <div class="bg-white dark:bg-slate-900 px-5 py-3.5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Main Schedule — Jadwal Praktikum &amp; Responsi</h2>
+            <p class="text-xs text-slate-500">Atur penjadwalan laboratorium otomatis maupun drag-and-drop manual.</p>
+        </div>
+        <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex-shrink-0">
+            <span>Periode Aktif:</span>
+            <span class="font-bold">{{ $period->name }}</span>
+        </div>
+    </div>
+
     <!-- Toolbar -->
     <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <!-- Left: Day Selector Tabs & Draft Selector -->
