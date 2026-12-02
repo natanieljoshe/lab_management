@@ -48,9 +48,9 @@ class ConstraintChecker
             $violations[] = "Ruangan {$room->name} tidak aktif.";
         }
 
-        // 2. Capacity check
+        // 2. Capacity check (use split-group enrollment if set, otherwise section enrollment)
         $section = $session->relationLoaded('section') ? $session->section : $session->section()->first();
-        $enrollment = $section ? $section->enrollment : 30;
+        $enrollment = $session->enrollment ?? ($section ? $section->enrollment : 30);
         if ($enrollment > $room->capacity) {
             $violations[] = "Kapasitas ruangan ({$room->capacity}) tidak mencukupi untuk {$enrollment} mahasiswa (Kapasitas kurang).";
         }
@@ -99,18 +99,31 @@ class ConstraintChecker
             }
         }
 
-        // 7. Self-overlap check (same section cannot have overlapping practicum and responsi)
+        // 7. Self-overlap check
+        // Split groups of the SAME session_type with DIFFERENT group_label (e.g. A1 vs A2)
+        // represent different students and ARE allowed to run in parallel in different rooms.
         $otherSessionQuery = LabSession::where('class_section_id', $session->class_section_id)
             ->where('id', '!=', $session->id)
             ->where('status', 'SCHEDULED');
         if ($session->schedule_id) {
             $otherSessionQuery->where('schedule_id', $session->schedule_id);
         }
-        $otherSession = $otherSessionQuery->get()->first(fn($s) => $s->day === $day);
+        $otherSessionsSameDay = $otherSessionQuery->get()->filter(fn ($s) => $s->day === $day);
 
-        if ($otherSession) {
+        foreach ($otherSessionsSameDay as $otherSession) {
+            $sameTypeDifferentGroup = ($otherSession->session_type === $session->session_type)
+                && ! empty($session->group_label)
+                && ! empty($otherSession->group_label)
+                && $otherSession->group_label !== $session->group_label;
+
+            if ($sameTypeDifferentGroup) {
+                continue;
+            }
+
             if ($this->intervalsOverlap($startMin, $endMin, $otherSession->start_min, $otherSession->end_min)) {
-                $violations[] = "Tumpang tindih dengan sesi {$otherSession->type} dari seksi yang sama pada jam {$this->minutesToTimeString($otherSession->start_min)} - {$this->minutesToTimeString($otherSession->end_min)}.";
+                $otherLabel = $otherSession->group_label ? " ({$otherSession->group_label})" : '';
+                $violations[] = "Tumpang tindih dengan sesi {$otherSession->type}{$otherLabel} dari seksi yang sama pada jam {$this->minutesToTimeString($otherSession->start_min)} - {$this->minutesToTimeString($otherSession->end_min)}.";
+                break;
             }
         }
 

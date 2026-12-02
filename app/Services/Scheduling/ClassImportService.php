@@ -206,15 +206,15 @@ class ClassImportService
             ['name' => 'Jadwal Utama']
         );
 
-        // Handle practicum
-        $prakSession = LabSession::where('class_section_id', $section->id)
+        // Handle practicum (preserve split groups if already configured)
+        $prakSessions = LabSession::where('class_section_id', $section->id)
             ->where('schedule_id', $schedule->id)
             ->where('session_type', 'PRAKTIKUM')
-            ->first();
+            ->get();
 
         if ($config->practicum_hours > 0) {
             $duration = (int) ($config->practicum_hours * 60);
-            if (! $prakSession) {
+            if ($prakSessions->isEmpty()) {
                 LabSession::create([
                     'schedule_id' => $schedule->id,
                     'class_section_id' => $section->id,
@@ -224,21 +224,22 @@ class ClassImportService
                     'unscheduled_reason' => $config->is_manual ? 'Dijadwalkan manual oleh admin' : null,
                 ]);
             } else {
-                $prakSession->update(['duration_min' => $duration]);
+                LabSession::whereIn('id', $prakSessions->pluck('id'))
+                    ->update(['duration_min' => $duration]);
             }
-        } elseif ($prakSession) {
-            $prakSession->delete();
+        } elseif ($prakSessions->isNotEmpty()) {
+            LabSession::whereIn('id', $prakSessions->pluck('id'))->delete();
         }
 
-        // Handle responsi
-        $respSession = LabSession::where('class_section_id', $section->id)
+        // Handle responsi (preserve split groups if already configured)
+        $respSessions = LabSession::where('class_section_id', $section->id)
             ->where('schedule_id', $schedule->id)
             ->where('session_type', 'RESPONSI')
-            ->first();
+            ->get();
 
         if ($config->responsi_hours > 0) {
             $duration = (int) ($config->responsi_hours * 60);
-            if (! $respSession) {
+            if ($respSessions->isEmpty()) {
                 LabSession::create([
                     'schedule_id' => $schedule->id,
                     'class_section_id' => $section->id,
@@ -248,10 +249,11 @@ class ClassImportService
                     'unscheduled_reason' => $config->is_manual ? 'Dijadwalkan manual oleh admin' : null,
                 ]);
             } else {
-                $respSession->update(['duration_min' => $duration]);
+                LabSession::whereIn('id', $respSessions->pluck('id'))
+                    ->update(['duration_min' => $duration]);
             }
-        } elseif ($respSession) {
-            $respSession->delete();
+        } elseif ($respSessions->isNotEmpty()) {
+            LabSession::whereIn('id', $respSessions->pluck('id'))->delete();
         }
     }
 }

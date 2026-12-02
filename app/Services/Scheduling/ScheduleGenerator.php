@@ -137,8 +137,9 @@ class ScheduleGenerator
                             continue;
                         }
 
-                        // Check capacity
-                        if ($section->enrollment > $maxRoomCapacity) {
+                        // Check capacity (use split-group enrollment if set)
+                        $sessionEnrollment = $session->enrollment ?? $section->enrollment;
+                        if ($sessionEnrollment > $maxRoomCapacity) {
                             $session->update([
                                 'status' => 'UNSCHEDULED',
                                 'unscheduled_reason' => 'Kapasitas kurang',
@@ -152,6 +153,7 @@ class ScheduleGenerator
                         $otherSession = LabSession::where('class_section_id', $section->id)
                             ->where('schedule_id', $schedule->id)
                             ->where('id', '!=', $session->id)
+                            ->where('session_type', '!=', $session->session_type)
                             ->where('status', 'SCHEDULED')
                             ->first();
 

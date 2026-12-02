@@ -13,6 +13,8 @@ class LabSession extends Model
         'schedule_id',
         'class_section_id',
         'session_type',
+        'group_label',
+        'enrollment',
         'duration_min',
         'status',
         'lab_id',
@@ -27,6 +29,7 @@ class LabSession extends Model
     ];
 
     protected $casts = [
+        'enrollment' => 'integer',
         'is_locked' => 'boolean',
         'is_manual_placed' => 'boolean',
         'is_overridden' => 'boolean',
@@ -38,6 +41,8 @@ class LabSession extends Model
         'day',
         'type',
         'status',
+        'effective_enrollment',
+        'display_label',
     ];
 
     protected static function booted()
@@ -61,6 +66,20 @@ class LabSession extends Model
     public function room()
     {
         return $this->belongsTo(Labs::class, 'lab_id');
+    }
+
+    public function getEffectiveEnrollmentAttribute(): int
+    {
+        return (int) ($this->attributes['enrollment'] ?? ($this->relationLoaded('section') ? $this->section?->enrollment : null) ?? 30);
+    }
+
+    public function getDisplayLabelAttribute(): string
+    {
+        if (! empty($this->attributes['group_label'])) {
+            return (string) $this->attributes['group_label'];
+        }
+
+        return (string) (($this->relationLoaded('section') ? $this->section?->label : null) ?? '');
     }
 
     public function getRoomIdAttribute()
