@@ -11,9 +11,20 @@
     {{-- Filter Form --}}
     {{-- ========================================================= --}}
     <div class="max-w-7xl mx-auto px-6 pb-6">
-        <div id="filter-form">
+        <form id="filter-form" method="GET" action="{{ route('admin.items') }}">
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
-                <h2 class="text-xl font-semibold text-gray-800 mb-4">Filter Kontrol</h2>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h2 class="text-xl font-semibold text-gray-800">Filter Kontrol</h2>
+                    <div class="flex items-center gap-2 text-sm">
+                        <label for="filter_per_page" class="text-gray-600 font-medium">Per halaman:</label>
+                        <select id="filter_per_page" name="per_page" onchange="this.form.submit()"
+                            class="px-3 py-1.5 rounded-lg border border-gray-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+                            @foreach ([10, 15, 25, 50, 100] as $opt)
+                                <option value="{{ $opt }}" {{ ($perPage ?? 15) == $opt ? 'selected' : '' }}>{{ $opt }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6 filter-select">
                     {{-- Lab --}}
@@ -23,7 +34,7 @@
                         <select id="filter_lab_select" name="lab_id" placeholder="Semua Lab...">
                             <option value="">Semua Laboratorium</option>
                             @foreach ($labs as $lab)
-                                <option value="{{ $lab->id }}">{{ $lab->name }}</option>
+                                <option value="{{ $lab->id }}" {{ request('lab_id') == $lab->id ? 'selected' : '' }}>{{ $lab->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -34,7 +45,7 @@
                         <select id="filter_type_select" name="type_id" placeholder="Semua Tipe...">
                             <option value="">Semua Tipe</option>
                             @foreach ($types as $type)
-                                <option value="{{ $type->id }}">{{ $type->name }}</option>
+                                <option value="{{ $type->id }}" {{ request('type_id') == $type->id ? 'selected' : '' }}>{{ $type->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -45,8 +56,8 @@
                             Pemasangan</label>
                         <select id="filter_status" name="status" placeholder="Semua Status...">
                             <option value="">Semua Status</option>
-                            <option value="unaffiliated">Belum Terpasang</option>
-                            <option value="affiliated">Sudah Terpasang</option>
+                            <option value="unaffiliated" {{ request('status') === 'unaffiliated' ? 'selected' : '' }}>Belum Terpasang</option>
+                            <option value="affiliated" {{ request('status') === 'affiliated' ? 'selected' : '' }}>Sudah Terpasang</option>
                         </select>
                         <p class="text-xs text-gray-500 mt-1">Hanya berlaku untuk 'Item'.</p>
                     </div>
@@ -56,12 +67,12 @@
                         <label for="filter_condition" class="block text-sm font-semibold text-gray-700 mb-2">Kondisi</label>
                         <select id="filter_condition" name="condition" placeholder="Semua Kondisi...">
                             <option value="">Semua Kondisi</option>
-                            <option value="1">Baik</option>
-                            <option value="0">Rusak</option>
-                            <option value="pending_repair">Pending</option>
-                            <option value="under_repair">Sedang Diperbaiki</option>
-                            <option value="parent_pending_repair">Induk Pending</option>
-                            <option value="parent_under_repair">Induk Sedang Diperbaiki</option>
+                            <option value="1" {{ request('condition') === '1' ? 'selected' : '' }}>Baik</option>
+                            <option value="0" {{ request('condition') === '0' ? 'selected' : '' }}>Rusak</option>
+                            <option value="pending_repair" {{ request('condition') === 'pending_repair' ? 'selected' : '' }}>Pending</option>
+                            <option value="under_repair" {{ request('condition') === 'under_repair' ? 'selected' : '' }}>Sedang Diperbaiki</option>
+                            <option value="parent_pending_repair" {{ request('condition') === 'parent_pending_repair' ? 'selected' : '' }}>Induk Pending</option>
+                            <option value="parent_under_repair" {{ request('condition') === 'parent_under_repair' ? 'selected' : '' }}>Induk Sedang Diperbaiki</option>
                         </select>
                         <p class="text-xs text-gray-500 mt-1">"Induk Sedang Diperbaiki" hanya untuk Components.</p>
                     </div>
@@ -73,7 +84,7 @@
                         <select id="filter_spec_attr" name="spec_attribute_id" placeholder="Pilih Atribut...">
                             <option value="">Semua Atribut</option>
                             @foreach ($specification as $spec)
-                                <option value="{{ $spec->id }}" data-values='@json($spec->specValues)'>
+                                <option value="{{ $spec->id }}" data-values='@json($spec->specValues)' {{ request('spec_attribute_id') == $spec->id ? 'selected' : '' }}>
                                     {{ $spec->name }}
                                 </option>
                             @endforeach
@@ -83,8 +94,18 @@
                     <div>
                         <label for="filter_spec_val" class="block text-sm font-semibold text-gray-700 mb-2">Value
                             Spesifikasi</label>
-                        <select id="filter_spec_val" name="spec_value_id" placeholder="Pilih Atribut Dulu..." disabled>
-                            {{-- JS akan mengisi ini --}}
+                        <select id="filter_spec_val" name="spec_value_id" data-selected="{{ request('spec_value_id') }}" placeholder="Pilih Atribut Dulu..." {{ request('spec_attribute_id') ? '' : 'disabled' }}>
+                            @if (request('spec_attribute_id'))
+                                @php
+                                    $selectedAttr = $specification->firstWhere('id', request('spec_attribute_id'));
+                                @endphp
+                                <option value="">Semua Value</option>
+                                @if ($selectedAttr)
+                                    @foreach ($selectedAttr->specValues as $sv)
+                                        <option value="{{ $sv->id }}" {{ request('spec_value_id') == $sv->id ? 'selected' : '' }}>{{ $sv->value }}</option>
+                                    @endforeach
+                                @endif
+                            @endif
                         </select>
                     </div>
                 </div>
@@ -94,31 +115,32 @@
                     {{-- Search Text --}}
                     <div class="relative flex w-full">
                         <div class="relative flex w-full flex-wrap items-stretch">
-                            <input id="datatable-search-input" type="search"
+                            <input id="datatable-search-input" name="search" type="search" value="{{ request('search') }}"
                                 class="relative m-0 -mr-0.5 block w-[1px] min-w-0 flex-auto rounded-l border border-solid border-neutral-300 bg-transparent bg-clip-padding px-3 py-[0.6rem] text-base font-normal leading-[1.6] text-neutral-700 outline-none transition duration-200 ease-in-out focus:z-[3] focus:border-primary focus:text-neutral-700 focus:shadow-[inset_0_0_0_1px_rgb(59,113,202)] focus:outline-none"
-                                placeholder="Cari nama barang, pelapor, atau masalah..." aria-label="Search" />
-                            <button
-                                class="relative z-[2] flex items-center rounded-r bg-primary px-6 py-2.5 text-xs font-medium uppercase leading-tight text-white shadow-md transition duration-150 ease-in-out hover:bg-primary-700 hover:shadow-lg focus:bg-primary-700 focus:shadow-lg focus:outline-none focus:ring-0 active:bg-primary-800 active:shadow-lg"
-                                type="button">
+                                placeholder="Cari nama barang atau serial code..." aria-label="Search" />
+                            <button id="apply-filter-btn"
+                                class="relative z-[2] flex items-center rounded-r bg-indigo-600 px-6 py-2.5 text-xs font-semibold uppercase leading-tight text-white shadow-md transition duration-150 ease-in-out hover:bg-indigo-700 hover:shadow-lg focus:outline-none"
+                                type="submit">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
-                                    class="h-5 w-5">
+                                    class="h-5 w-5 mr-1.5">
                                     <path fill-rule="evenodd"
                                         d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z"
                                         clip-rule="evenodd" />
                                 </svg>
+                                Filter
                             </button>
                         </div>
                     </div>
 
                     {{-- Tombol Reset --}}
-                    <button id="reset-filter-btn" type="button"
-                        class="px-6 py-2 bg-gray-200 w-full sm:w-auto text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-300 transition-colors">
+                    <a id="reset-filter-btn" href="{{ route('admin.items') }}"
+                        class="px-6 py-2.5 bg-gray-200 w-full sm:w-auto text-center text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-300 transition-colors whitespace-nowrap">
                         Reset Filter
-                    </button>
+                    </a>
                 </div>
 
             </div>
-        </div>
+        </form>
     </div>
 
     {{-- ========================================================= --}}
@@ -154,7 +176,7 @@
                                 d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z">
                             </path>
                         </svg>
-                        Daftar Items ({{ $items->count() }})
+                        Daftar Items ({{ $items->total() }})
                         <span
                             class_pers="ml-auto h-5 w-5 shrink-0 rotate-[-180deg] transition-transform duration-200 ease-in-out motion-reduce:transition-none">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
@@ -303,23 +325,29 @@
                                 </tbody>
                             </table>
                         </div>
+                        @if ($items->hasPages())
+                            <div class="mt-4 pt-4 border-t border-gray-200">
+                                {{ $items->links() }}
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
 
             {{-- Accordion Item 2: COMPONENTS --}}
+            @php $showComponentsOpen = request()->filled('components_page'); @endphp
             <div class="accordion-item bg-white rounded-xl shadow-sm border border-gray-200 mt-6">
                 <h2 class="accordion-header mb-0" id="components-heading">
                     <button
                         class="relative flex items-center w-full py-5 px-6 text-left text-xl font-semibold text-gray-800 bg-white border-0 rounded-xl transition focus:outline-none"
-                        type="button" data-te-collapse-init data-te-collapse-collapsed data-te-target="#components-collapse"
-                        aria-expanded="false" aria-controls="components-collapse">
+                        type="button" data-te-collapse-init {{ $showComponentsOpen ? '' : 'data-te-collapse-collapsed' }} data-te-target="#components-collapse"
+                        aria-expanded="{{ $showComponentsOpen ? 'true' : 'false' }}" aria-controls="components-collapse">
                         <svg class="w-6 h-6 mr-3 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10">
                             </path>
                         </svg>
-                        Daftar Components ({{ $components->count() }})
+                        Daftar Components ({{ $components->total() }})
                         <span
                             class="ml-auto h-5 w-5 shrink-0 rotate-[-180deg] transition-transform duration-200 ease-in-out motion-reduce:transition-none">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
@@ -329,7 +357,7 @@
                         </span>
                     </button>
                 </h2>
-                <div id="components-collapse" class="!visible" data-te-collapse-item aria-labelledby="components-heading">
+                <div id="components-collapse" class="!visible" data-te-collapse-item {{ $showComponentsOpen ? 'data-te-collapse-show' : '' }} aria-labelledby="components-heading">
                     <div class="accordion-body p-6 border-t border-gray-200">
                         <div id="components-datatable" class="overflow-x-auto">
                             <table class="min-w-full divide-y divide-gray-200">
@@ -476,6 +504,11 @@
                                 </tbody>
                             </table>
                         </div>
+                        @if ($components->hasPages())
+                            <div class="mt-4 pt-4 border-t border-gray-200">
+                                {{ $components->links() }}
+                            </div>
+                        @endif
                     </div>
                 </div>
 
@@ -4032,56 +4065,9 @@
             const filterForm = document.getElementById('filter-form');
 
             if (filterForm) {
-                filterForm.addEventListener('submit', function (event) {
-                    if (document.activeElement.id === 'apply-filter-btn') {
-                        event.preventDefault();
-                        showLoading('Loading...', 'Menerapkan filter...');
-                        setTimeout(() => {
-                            this.submit();
-                        }, 100);
-                    }
+                filterForm.addEventListener('submit', function () {
+                    showLoadingToast('Menerapkan filter...');
                 });
-            }
-
-            try {
-                let itemDataTable = new te.Datatable(document.getElementById('items-datatable'), {
-                    hover: true,
-                    striped: true,
-                    bordered: true,
-                    borderless: false,
-                    borderColor: 'border-gray-300',
-                    noFoundMessage: 'Tidak ada Item yang tercatat di Inventaris.',
-                    loading: false,
-                    fixedHeader: true,
-                    maxHeight: 600,
-                    pagination: true,
-                    entries: 10,
-                    entriesOptions: [5, 10, 25, 50, 100],
-                });
-
-                let componentDataTable = new te.Datatable(document.getElementById('components-datatable'), {
-                    hover: true,
-                    striped: true,
-                    bordered: true,
-                    borderless: false,
-                    borderColor: 'border-gray-300',
-                    noFoundMessage: 'Tidak ada Component yang tercatat di Inventaris.',
-                    loading: false,
-                    fixedHeader: true,
-                    maxHeight: 600,
-                    pagination: true,
-                    entries: 10,
-                    entriesOptions: [5, 10, 25, 50, 100],
-                });
-
-                document.getElementById('datatable-search-input').addEventListener('input', (e) => {
-                    itemDataTable.search(e.target.value);
-                    componentDataTable.search(e.target.value);
-                });
-
-            } catch (e) {
-                showToast('Gagal Inisialisasi', 'Gagal memuat fungsionalitas tabel (sorting/pencarian).',
-                    'warning');
             }
 
             const openCreateBtn = document.getElementById('open-create-modal-btn');
@@ -4139,7 +4125,6 @@
 
             // Initialize functions
             initializeManageComponentsModal();
-            initializeClientSideFiltering();
         });
     </script>
 @endsection

@@ -21,7 +21,7 @@ class SetController extends Controller
         ])->orderBy('name')->get();
 
         $types = \App\Models\Type::select('id', 'name')->orderBy('name')->get();
-        $specification = \App\Models\SpecAttributes::with('specValues:id,spec_attribute_id,value')
+        $specification = \App\Models\SpecAttributes::with('specValues:id,spec_attributes_id,value')
             ->select('id', 'name')
             ->orderBy('name')
             ->get();
