@@ -91,16 +91,29 @@ class SettingsController extends Controller
     public function updatePeriod(Request $request, Period $period): RedirectResponse
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:50',
+            'semester' => 'nullable|in:GASAL,GENAP,Gasal,Genap',
+            'start_year' => 'nullable|integer|min:2000|max:2100',
+            'name' => 'nullable|string|max:50',
         ]);
 
-        $name = trim($validated['name']);
-        if (! preg_match('/^(Gasal|Genap)\s+(.+)$/i', $name, $m)) {
-            return back()->with('error', 'Format nama periode tidak valid. Gunakan format "Gasal YYYY/YYYY" atau "Genap YYYY/YYYY" (contoh: Gasal 2026/2027).');
+        $semester = null;
+        $year = null;
+
+        if (! empty($validated['semester']) && ! empty($validated['start_year'])) {
+            $semester = strtoupper($validated['semester']);
+            $startYear = (int) $validated['start_year'];
+            $year = $startYear . '/' . ($startYear + 1);
+        } elseif (! empty($validated['name'])) {
+            $name = trim($validated['name']);
+            if (preg_match('/^(Gasal|Genap)\s+(\d{4}\/\d{4})$/i', $name, $m)) {
+                $semester = strtoupper($m[1]);
+                $year = trim($m[2]);
+            }
         }
 
-        $semester = strtoupper($m[1]);
-        $year = trim($m[2]);
+        if (! $semester || ! $year) {
+            return back()->with('error', 'Format periode tidak valid. Pilih semester (Gasal/Genap) dan tahun mulai.');
+        }
 
         // Check unique
         $exists = Period::where('academic_year', $year)

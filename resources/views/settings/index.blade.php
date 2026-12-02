@@ -32,20 +32,33 @@
                                 <template x-if="editingPeriodId !== '{{ $p->id }}'">
                                     <div class="flex items-center space-x-2">
                                         <span class="font-bold text-slate-900 dark:text-white text-sm">{{ $p->name }}</span>
-                                        <button @click="editingPeriodId = '{{ $p->id }}'; editingPeriodName = '{{ addslashes($p->name) }}'" 
-                                                class="text-slate-400 hover:text-indigo-600 p-1 cursor-pointer" title="Ubah Nama">
+                                        <button type="button" @click="startEditPeriod('{{ $p->id }}', '{{ $p->semester }}', '{{ $p->academic_year }}')" 
+                                                class="text-slate-400 hover:text-indigo-600 p-1 cursor-pointer" title="Ubah Periode">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                                         </button>
                                     </div>
                                 </template>
                                 <template x-if="editingPeriodId === '{{ $p->id }}'">
-                                    <form action="{{ route('settings.period.update', $p) }}" method="POST" @submit="submitUpdatePeriod($event)" class="flex items-center space-x-2">
+                                    <form action="{{ route('settings.period.update', $p) }}" method="POST" @submit="submitUpdatePeriod($event)" class="flex flex-wrap items-center gap-1.5">
                                         @csrf
                                         @method('PUT')
-                                        <input type="text" name="name" x-model="editingPeriodName" required
-                                               class="text-xs px-2 py-1 rounded border border-indigo-400 dark:bg-slate-800">
-                                        <button type="submit" class="px-2 py-1 rounded bg-indigo-600 text-white font-semibold text-[11px] cursor-pointer">Simpan</button>
-                                        <button type="button" @click="editingPeriodId = null; showToast('Dibatalkan', 'Perubahan nama periode dibatalkan.', 'info', 1500)" class="px-2 py-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[11px] cursor-pointer">Batal</button>
+                                        <input type="hidden" name="name" :value="computedEditPeriodName">
+                                        <select name="semester" x-model="editingSemester" required
+                                                class="text-xs px-2 py-1 rounded-lg border border-indigo-400 dark:bg-slate-800">
+                                            <option value="Gasal">Gasal</option>
+                                            <option value="Genap">Genap</option>
+                                        </select>
+                                        <select name="start_year" x-model.number="editingStartYear" required
+                                                class="text-xs px-2 py-1 rounded-lg border border-indigo-400 dark:bg-slate-800">
+                                            @for ($yr = 2020; $yr <= 2035; $yr++)
+                                                <option value="{{ $yr }}">{{ $yr }}</option>
+                                            @endfor
+                                        </select>
+                                        <span class="text-slate-400 font-bold">/</span>
+                                        <input type="text" :value="editingEndYear" readonly disabled
+                                               class="w-14 text-xs px-2 py-1 rounded-lg border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed text-center">
+                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-semibold text-[11px] cursor-pointer">Simpan</button>
+                                        <button type="button" @click="editingPeriodId = null; showToast('Dibatalkan', 'Perubahan periode dibatalkan.', 'info', 1500)" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[11px] cursor-pointer">Batal</button>
                                     </form>
                                 </template>
                             </td>
@@ -172,9 +185,18 @@
 function periodSettingsManager() {
     return {
         editingPeriodId: null,
-        editingPeriodName: '',
+        editingSemester: 'Gasal',
+        editingStartYear: {{ (int) date('Y') }},
         newSemester: 'Gasal',
         newStartYear: {{ (int) date('Y') }},
+
+        get editingEndYear() {
+            return Number(this.editingStartYear) + 1;
+        },
+
+        get computedEditPeriodName() {
+            return `${this.editingSemester} ${this.editingStartYear}/${this.editingEndYear}`;
+        },
 
         get newEndYear() {
             return Number(this.newStartYear) + 1;
@@ -184,23 +206,27 @@ function periodSettingsManager() {
             return `${this.newSemester} ${this.newStartYear}/${this.newEndYear}`;
         },
 
-        isValidPeriodFormat(name) {
-            return /^(Gasal|Genap)\s+\d{4}\/\d{4}$/i.test((name || '').trim());
+        startEditPeriod(id, semester, academicYear) {
+            this.editingPeriodId = id;
+            const semUpper = (semester || '').toUpperCase();
+            this.editingSemester = semUpper === 'GENAP' ? 'Genap' : 'Gasal';
+            const match = String(academicYear || '').match(/^(\d{4})/);
+            this.editingStartYear = match ? parseInt(match[1], 10) : {{ (int) date('Y') }};
         },
 
         submitUpdatePeriod(event) {
-            if (!this.isValidPeriodFormat(this.editingPeriodName)) {
+            if (!this.editingSemester || !this.editingStartYear) {
                 event.preventDefault();
                 Swal.fire({
                     icon: 'warning',
-                    title: 'Format Nama Periode Tidak Valid',
-                    text: 'Gunakan format "Gasal YYYY/YYYY" atau "Genap YYYY/YYYY", contoh: Gasal 2026/2027.',
+                    title: 'Pilihan Belum Lengkap',
+                    text: 'Silakan pilih semester dan tahun mulai terlebih dahulu.',
                     confirmButtonText: 'Perbaiki',
                     customClass: { confirmButton: 'swal2-confirm bg-indigo-600 text-white px-5 py-2 rounded-lg font-semibold' }
                 });
                 return;
             }
-            showLoading('Menyimpan Nama Periode...', 'Mohon tunggu sebentar');
+            showLoading('Menyimpan Perubahan Periode...', 'Mohon tunggu sebentar');
         },
 
         submitCreatePeriod(event) {
