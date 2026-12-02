@@ -39,12 +39,14 @@ class RepairController extends Controller
         $labs = Labs::all();
         $types = Type::all();
         $specification = SpecAttributes::with('specValues')->get();
+        $periods = Period::orderByDesc('academic_year')->orderByDesc('semester')->get();
 
         return view('admin.repairs', [
             'repairs'       => $repairs,
             'labs'          => $labs,
             'types'         => $types,
-            'specification' => $specification
+            'specification' => $specification,
+            'periods'       => $periods,
         ]);
     }
 

@@ -27,7 +27,7 @@ class FundingController extends Controller
 
         $labs = Labs::orderBy('name')->get();
         $categories = FundCategory::all();
-        $periods = Period::all();
+        $periods = Period::orderByDesc('academic_year')->orderByDesc('semester')->get();
         
         $total_income = $transactions->where('category.type', 'INCOME')->sum('amount');
         $total_expense = $transactions->where('category.type', 'EXPENSE')->sum('amount');

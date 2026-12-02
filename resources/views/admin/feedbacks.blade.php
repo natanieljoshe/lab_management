@@ -126,7 +126,17 @@
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
             <h2 class="text-xl font-semibold text-gray-800 mb-4">Filter & Pencarian</h2>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 filter-select">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 filter-select">
+                <div>
+                    <label for="filter_period" class="block text-sm font-semibold text-gray-700 mb-2">Periode Akademik</label>
+                    <select id="filter_period" class="filter-input" placeholder="Semua Periode...">
+                        <option value="">Semua Periode</option>
+                        @foreach ($periods as $p)
+                            <option value="{{ $p->id }}">{{ $p->academic_year }} - {{ $p->semester }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <div>
                     <label for="filter_status" class="block text-sm font-semibold text-gray-700 mb-2">Status Tiket</label>
                     <select id="filter_status" class="filter-input" placeholder="Semua Status...">
@@ -214,6 +224,7 @@
                                     $searchText = strtolower($fb->ticket_number . ' ' . $fb->subject . ' ' . $fb->description . ' ' . ($fb->reporter->name ?? '') . ' ' . ($fb->lab->name ?? 'umum'));
                                 @endphp
                                 <tr class="feedback-row hover:bg-gray-50 transition-colors"
+                                    data-period="{{ $fb->period_id }}"
                                     data-status="{{ $fb->status }}"
                                     data-type="{{ $fb->type }}"
                                     data-lab="{{ $fb->lab_id ?? 'umum' }}"
@@ -378,6 +389,7 @@
         document.getElementById('feedbacks')?.classList.add('bg-slate-100', 'active');
 
         // 1. Init Filter TomSelect
+        tomSelects.period = new TomSelect('#filter_period', { plugins: ['clear_button'] });
         tomSelects.status = new TomSelect('#filter_status', { plugins: ['clear_button'] });
         tomSelects.type = new TomSelect('#filter_type', { plugins: ['clear_button'] });
         tomSelects.lab = new TomSelect('#filter_lab', { plugins: ['clear_button'] });
@@ -425,14 +437,17 @@
             const rowNode = table.row(dataIndex).node();
             if (!rowNode) return true;
 
+            const period = tomSelects.period ? tomSelects.period.getValue() : '';
             const status = tomSelects.status ? tomSelects.status.getValue() : '';
             const type = tomSelects.type ? tomSelects.type.getValue() : '';
             const lab = tomSelects.lab ? tomSelects.lab.getValue() : '';
 
+            const rowPeriod = rowNode.dataset.period || '';
             const rowStatus = rowNode.dataset.status;
             const rowType = rowNode.dataset.type;
             const rowLab = rowNode.dataset.lab;
 
+            if (period && rowPeriod !== period) return false;
             if (status && rowStatus !== status) return false;
             if (type && rowType !== type) return false;
             if (lab && rowLab !== lab) return false;
@@ -444,12 +459,13 @@
             table.draw();
         }
 
+        tomSelects.period.on('change', applyFilter);
         tomSelects.status.on('change', applyFilter);
         tomSelects.type.on('change', applyFilter);
         tomSelects.lab.on('change', applyFilter);
 
         document.getElementById('reset-filter-btn').addEventListener('click', () => {
-            [tomSelects.status, tomSelects.type, tomSelects.lab].forEach(ts => ts?.clear());
+            [tomSelects.period, tomSelects.status, tomSelects.type, tomSelects.lab].forEach(ts => ts?.clear());
             const searchInput = document.getElementById('datatable-search-input');
             if (searchInput) searchInput.value = '';
             table.search('').draw();
