@@ -209,11 +209,12 @@ Route::middleware(['auth.permission'])->group(function () {
                 Route::delete('/section/{section}', [ImportController::class, 'destroySection'])->name('section.destroy');
             });
 
-            // Atur Praktikum
+            // Atur Praktikum (digabung ke Manage Course)
             Route::prefix('config')->name('config.')->group(function () {
-                Route::get('/', [CourseConfigController::class, 'index'])->name('index');
+                Route::get('/', fn() => redirect()->to(route('import.index') . '#section-practicum'))->name('index');
                 Route::post('/store', [CourseConfigController::class, 'storeOrUpdate'])->name('store');
                 Route::post('/enrollments', [CourseConfigController::class, 'updateEnrollments'])->name('enrollments');
+                Route::post('/section/{section}/split', [CourseConfigController::class, 'splitSectionSessions'])->name('section.split');
                 Route::delete('/{config}', [CourseConfigController::class, 'destroy'])->name('destroy');
             });
 

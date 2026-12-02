@@ -7,7 +7,9 @@ use App\Models\ClassMeeting;
 use App\Models\ClassSection;
 use App\Models\Labs as Room;
 use App\Models\Matkul as Course;
+use App\Models\MatkulConfig as CourseConfig;
 use App\Models\Period;
+use App\Models\Schedule;
 use App\Services\Excel\ScheduleExcelParser;
 use App\Services\Scheduling\ClassImportService;
 use App\Services\Scheduling\SlotCalendar;
@@ -79,6 +81,46 @@ class ImportController extends Controller
         $courses = Course::with([
             'matkulConfigs' => fn ($q) => $q->where('period_id', $period->id),
         ])->orderBy('nama')->get();
+        $configs = CourseConfig::where('period_id', $period->id)
+            ->with(['course.classSections' => fn ($q) => $q->where('period_id', $period->id)])
+            ->get();
+        $activeSchedule = Schedule::where('period_id', $period->id)->where('is_active', true)->first();
+        $activeScheduleId = $activeSchedule?->id;
+        $configsByMatkul = $configs->keyBy('matkul_id');
+
+        $allPeriodSections = ClassSection::where('period_id', $period->id)
+            ->with([
+                'course',
+                'labSessions' => fn ($q) => $q->when($activeScheduleId, fn ($sq) => $sq->where('schedule_id', $activeScheduleId))
+                    ->orderBy('group_label')
+                    ->orderBy('id'),
+            ])
+            ->orderBy('matkul_id')
+            ->orderBy('label')
+            ->get()
+            ->map(function ($sec) use ($configsByMatkul) {
+                $cfg = $configsByMatkul->get($sec->matkul_id);
+                $prakSessions = $sec->labSessions->where('session_type', 'PRAKTIKUM')->values();
+                $respSessions = $sec->labSessions->where('session_type', 'RESPONSI')->values();
+
+                return [
+                    'id' => $sec->id,
+                    'label' => $sec->label,
+                    'enrollment' => (int) $sec->enrollment,
+                    'course' => $sec->course ? ['id' => $sec->course->id, 'name' => $sec->course->name] : null,
+                    'practicum_hours' => $cfg ? (float) $cfg->practicum_hours : 0,
+                    'responsi_hours' => $cfg ? (float) $cfg->responsi_hours : 0,
+                    'practicum_groups' => $prakSessions->map(fn ($s) => [
+                        'label' => $s->group_label ?: $sec->label,
+                        'enrollment' => (int) ($s->enrollment ?? $sec->enrollment),
+                    ])->values()->all(),
+                    'responsi_groups' => $respSessions->map(fn ($s) => [
+                        'label' => $s->group_label ?: $sec->label,
+                        'enrollment' => (int) ($s->enrollment ?? $sec->enrollment),
+                    ])->values()->all(),
+                ];
+            })
+            ->values();
         $periods = Period::orderBy('academic_year', 'desc')->orderBy('semester', 'desc')->get();
         $rooms = Room::where('is_active', true)->get();
         $days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -87,7 +129,9 @@ class ImportController extends Controller
             'period' => $period,
             'periods' => $periods,
             'sections' => $sections,
+            'allPeriodSections' => $allPeriodSections,
             'courses' => $courses,
+            'configs' => $configs,
             'rooms' => $rooms,
             'days' => $days,
             'search' => $request->query('search', ''),

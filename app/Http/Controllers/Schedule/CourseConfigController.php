@@ -8,6 +8,7 @@ use App\Models\LabSession;
 use App\Models\Matkul as Course;
 use App\Models\MatkulConfig as CourseConfig;
 use App\Models\Period;
+use App\Models\Schedule;
 use App\Services\Scheduling\ClassImportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -99,7 +100,8 @@ class CourseConfigController extends Controller
             $this->importService->syncLabSessionsForSection($section);
         }
 
-        return back()->with('success', 'Konfigurasi praktikum/responsi mata kuliah berhasil disimpan.');
+        return redirect()->to(route('import.index') . '#section-practicum')
+            ->with('success', 'Konfigurasi praktikum/responsi mata kuliah berhasil disimpan.');
     }
 
     /**
@@ -124,6 +126,93 @@ class CourseConfigController extends Controller
     }
 
     /**
+     * Split or merge practicum/responsi lab sessions into sub-groups (e.g. A1, A2, A3) with custom enrollments.
+     */
+    public function splitSectionSessions(Request $request, ClassSection $section): JsonResponse
+    {
+        $validated = $request->validate([
+            'practicum_groups' => 'nullable|array|min:1|max:10',
+            'practicum_groups.*.label' => 'required|string|max:20',
+            'practicum_groups.*.enrollment' => 'required|integer|min:1|max:100',
+            'responsi_groups' => 'nullable|array|min:1|max:10',
+            'responsi_groups.*.label' => 'required|string|max:20',
+            'responsi_groups.*.enrollment' => 'required|integer|min:1|max:100',
+        ]);
+
+        $config = CourseConfig::where('period_id', $section->period_id)
+            ->where('matkul_id', $section->matkul_id)
+            ->first();
+
+        if (! $config) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Mata kuliah ini belum memiliki konfigurasi praktikum/responsi pada periode aktif.',
+            ], 422);
+        }
+
+        $schedule = Schedule::firstOrCreate(
+            ['period_id' => $section->period_id, 'is_active' => true],
+            ['name' => 'Jadwal Utama']
+        );
+
+        $syncType = function (string $sessionType, ?array $groups, float $hours) use ($section, $schedule, $config) {
+            if ($groups === null || $hours <= 0) {
+                return;
+            }
+
+            $duration = (int) ($hours * 60);
+            $existing = LabSession::where('schedule_id', $schedule->id)
+                ->where('class_section_id', $section->id)
+                ->where('session_type', $sessionType)
+                ->orderBy('group_label')
+                ->orderBy('id')
+                ->get()
+                ->values();
+
+            $isSplit = count($groups) > 1;
+
+            foreach ($groups as $idx => $g) {
+                $groupLabel = $isSplit ? trim($g['label']) : null;
+                $groupEnrollment = $isSplit ? (int) $g['enrollment'] : null;
+
+                if (isset($existing[$idx])) {
+                    $existing[$idx]->update([
+                        'group_label' => $groupLabel,
+                        'enrollment' => $groupEnrollment,
+                        'duration_min' => $duration,
+                    ]);
+                } else {
+                    LabSession::create([
+                        'schedule_id' => $schedule->id,
+                        'class_section_id' => $section->id,
+                        'session_type' => $sessionType,
+                        'group_label' => $groupLabel,
+                        'enrollment' => $groupEnrollment,
+                        'duration_min' => $duration,
+                        'status' => 'UNSCHEDULED',
+                        'unscheduled_reason' => $config->is_manual ? 'Dijadwalkan manual oleh admin' : null,
+                        'is_locked' => false,
+                        'is_manual_placed' => false,
+                    ]);
+                }
+            }
+
+            if ($existing->count() > count($groups)) {
+                $idsToDelete = $existing->slice(count($groups))->pluck('id');
+                LabSession::whereIn('id', $idsToDelete)->delete();
+            }
+        };
+
+        $syncType('PRAKTIKUM', $validated['practicum_groups'] ?? null, (float) $config->practicum_hours);
+        $syncType('RESPONSI', $validated['responsi_groups'] ?? null, (float) $config->responsi_hours);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Pembagian kelompok untuk {$section->course?->name} (Seksi {$section->label}) berhasil disimpan.",
+        ]);
+    }
+
+    /**
      * Delete course configuration.
      */
     public function destroy(CourseConfig $config): RedirectResponse
@@ -142,6 +231,7 @@ class CourseConfigController extends Controller
 
         $config->delete();
 
-        return back()->with('success', "Konfigurasi praktikum/responsi '{$courseName}' berhasil dihapus.");
+        return redirect()->to(route('import.index') . '#section-practicum')
+            ->with('success', "Konfigurasi praktikum/responsi '{$courseName}' berhasil dihapus.");
     }
 }
