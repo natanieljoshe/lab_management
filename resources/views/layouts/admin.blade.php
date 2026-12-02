@@ -691,50 +691,13 @@
         data-te-sidenav-init data-te-sidenav-hidden="false" data-te-sidenav-position="fixed" data-te-sidenav-mode="side"
         data-te-sidenav-accordion="true">
 
-        <a class="mb-2 flex flex-col items-center justify-center border-b-2 border-solid border-gray-100 py-5 outline-none"
+        <a class="mb-3 flex flex-col items-center justify-center border-b-2 border-solid border-gray-100 py-5 outline-none"
             href="{{ route('admin.dashboard') }}" data-te-ripple-init data-te-ripple-color="primary">
             <div class="flex items-center justify-center space-x-3 mb-2">
                 <img src="{{ asset('assets/logo/logo-piciu.png') }}" class="h-8" alt="pcu" loading="lazy" />
             </div>
             <span class="text-center font-bold text-gray-800 dark:text-white">Laboratorium Informatika</span>
         </a>
-
-        {{-- Global Period Selector --}}
-        @if (isset($globalPeriods))
-            <div class="px-3 pb-3 mb-2 border-b border-gray-100 dark:border-zinc-700">
-                <label for="global-period-selector" class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1 px-1">
-                    Periode Aktif
-                </label>
-                <form id="global-period-form" method="POST" action="">
-                    @csrf
-                    <select id="global-period-selector"
-                        onchange="handleGlobalPeriodChange(this)"
-                        class="w-full text-xs font-semibold rounded-lg border border-indigo-200 bg-indigo-50/60 text-indigo-800 py-2 px-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 cursor-pointer dark:bg-zinc-700 dark:text-white dark:border-zinc-600">
-                        @foreach ($globalPeriods as $gp)
-                            <option value="{{ $gp->id }}" {{ $globalActivePeriod && $globalActivePeriod->id === $gp->id ? 'selected' : '' }}>
-                                {{ $gp->name }}{{ $gp->active ? ' ✓' : '' }}
-                            </option>
-                        @endforeach
-                        <option value="__create__">+ Buat Periode Baru...</option>
-                    </select>
-                </form>
-            </div>
-            <script>
-                function handleGlobalPeriodChange(selectEl) {
-                    const val = selectEl.value;
-                    if (val === '__create__') {
-                        window.location.href = "{{ route('settings.index') }}";
-                        return;
-                    }
-                    const form = document.getElementById('global-period-form');
-                    form.action = "{{ url('/admin/academics-schedule/settings/period/active') }}/" + val;
-                    if (typeof showLoading === 'function') {
-                        showLoading('Mengganti Periode...', 'Mengaktifkan periode terpilih...');
-                    }
-                    form.submit();
-                }
-            </script>
-        @endif
 
         <ul class="relative m-0 list-none px-[0.2rem] pb-12" data-te-sidenav-menu-ref>
             <li class="relative">
@@ -901,6 +864,42 @@
                     </svg>
                 </div>
                 <div class="nav-group-content expanded">
+                    {{-- Periode Aktif Academics --}}
+                    @if (isset($globalPeriods))
+                        <div class="px-4 pt-2.5 pb-2">
+                            <label for="global-period-selector" class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">
+                                Periode Aktif
+                            </label>
+                            <form id="global-period-form" method="POST" action="">
+                                @csrf
+                                <select id="global-period-selector"
+                                    onchange="handleGlobalPeriodChange(this)"
+                                    class="w-full text-xs font-semibold rounded-lg border border-indigo-200 bg-indigo-50/60 text-indigo-800 py-1.5 px-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 cursor-pointer dark:bg-zinc-700 dark:text-white dark:border-zinc-600">
+                                    @foreach ($globalPeriods as $gp)
+                                        <option value="{{ $gp->id }}" {{ $globalActivePeriod && $globalActivePeriod->id === $gp->id ? 'selected' : '' }}>
+                                            {{ $gp->name }}{{ $gp->active ? ' ✓' : '' }}
+                                        </option>
+                                    @endforeach
+                                    <option value="__create__">+ Buat Periode Baru...</option>
+                                </select>
+                            </form>
+                        </div>
+                        <script>
+                            function handleGlobalPeriodChange(selectEl) {
+                                const val = selectEl.value;
+                                if (val === '__create__') {
+                                    window.location.href = "{{ route('settings.index') }}";
+                                    return;
+                                }
+                                const form = document.getElementById('global-period-form');
+                                form.action = "{{ url('/admin/academics-schedule/settings/period/active') }}/" + val;
+                                if (typeof showLoading === 'function') {
+                                    showLoading('Mengganti Periode...', 'Mengaktifkan periode terpilih...');
+                                }
+                                form.submit();
+                            }
+                        </script>
+                    @endif
                     <a id="schedule-main"
                         class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('schedule.*') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
                         href="{{ route('schedule.index') }}" data-te-sidenav-link-ref>
@@ -909,22 +908,6 @@
                         </span>
                         <span>Main Schedule</span>
                     </a>
-                    <a id="schedule-classes"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('import.*') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
-                        href="{{ route('import.index') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 {{ request()->routeIs('import.*') ? '[&>svg]:text-indigo-600 dark:[&>svg]:text-indigo-400' : '[&>svg]:text-gray-400 dark:[&>svg]:text-gray-300' }}">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
-                        </span>
-                        <span>Manage Course</span>
-                    </a>
-                    <a id="schedule-config"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('config.*') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
-                        href="{{ route('config.index') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 {{ request()->routeIs('config.*') ? '[&>svg]:text-indigo-600 dark:[&>svg]:text-indigo-400' : '[&>svg]:text-gray-400 dark:[&>svg]:text-gray-300' }}">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
-                        </span>
-                        <span>Atur Praktikum</span>
-                    </a>
                     <a id="schedule-versions"
                         class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('versions.*') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
                         href="{{ route('versions.index') }}" data-te-sidenav-link-ref>
@@ -932,6 +915,14 @@
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                         </span>
                         <span>Draft Jadwal</span>
+                    </a>
+                    <a id="schedule-classes"
+                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('import.*') || request()->routeIs('config.*') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
+                        href="{{ route('import.index') }}" data-te-sidenav-link-ref>
+                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 {{ request()->routeIs('import.*') || request()->routeIs('config.*') ? '[&>svg]:text-indigo-600 dark:[&>svg]:text-indigo-400' : '[&>svg]:text-gray-400 dark:[&>svg]:text-gray-300' }}">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                        </span>
+                        <span>Manage Course</span>
                     </a>
                     <a id="schedule-settings"
                         class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('settings.*') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
@@ -1199,16 +1190,12 @@
                             <span>Main Schedule</span>
                         </a>
                         <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit dark:text-gray-300"
-                            href="{{ route('import.index') }}" data-te-sidenav-link-ref>
-                            <span>Manage Course</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit dark:text-gray-300"
-                            href="{{ route('config.index') }}" data-te-sidenav-link-ref>
-                            <span>Atur Praktikum</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit dark:text-gray-300"
                             href="{{ route('versions.index') }}" data-te-sidenav-link-ref>
                             <span>Draft Jadwal</span>
+                        </a>
+                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit dark:text-gray-300"
+                            href="{{ route('import.index') }}" data-te-sidenav-link-ref>
+                            <span>Manage Course</span>
                         </a>
                         <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit dark:text-gray-300"
                             href="{{ route('settings.index') }}" data-te-sidenav-link-ref>
