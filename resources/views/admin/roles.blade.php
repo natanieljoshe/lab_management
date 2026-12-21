@@ -444,9 +444,13 @@
 
                         <div
                             class="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6 border-t border-gray-100 gap-3">
-                            <button type="submit"
-                                class="inline-flex w-full justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 sm:w-auto transition-colors">
-                                Create Unit
+                            <button id="create-unit-submit-btn" type="submit"
+                                class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 sm:w-auto transition-colors">
+                                <svg id="create-unit-spinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                </svg>
+                                <span id="create-unit-btn-text">Create Unit</span>
                             </button>
                             <button type="button" onclick="closeCreateUnitModal()"
                                 class="mt-3 inline-flex w-full justify-center rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto">
@@ -604,30 +608,35 @@
             state.searchRight = '';
             document.getElementById('left-search').value = '';
             document.getElementById('right-search').value = '';
-            els.rightOverlay.classList.remove('hidden');
+            els.rightOverlay?.classList.remove('hidden');
+            els.selectionBadge?.classList.add('hidden');
 
             state.mode = (state.mode === 'UNIT_TO_USER') ? 'USER_TO_UNIT' : 'UNIT_TO_USER';
 
             if (state.mode === 'UNIT_TO_USER') {
-                els.modeTextLeft.classList.add('font-bold', 'text-indigo-600');
-                els.modeTextLeft.classList.remove('text-gray-400', 'font-medium');
-                els.modeTextRight.classList.add('text-gray-400', 'font-medium');
-                els.modeTextRight.classList.remove('font-bold', 'text-indigo-600');
-                els.swapIcon.classList.remove('rotate-180');
-                els.leftTitle.innerText = 'Select Unit';
-                els.rightTitle.innerText = 'Assign Users';
-                els.rightSubtitle.innerText = 'Select users to add to this Unit.';
-                els.overlayText.innerText = 'Select a Unit';
+                if (els.modeTextLeft && els.modeTextRight) {
+                    els.modeTextLeft.classList.add('font-bold', 'text-indigo-600');
+                    els.modeTextLeft.classList.remove('text-gray-400', 'font-medium');
+                    els.modeTextRight.classList.add('text-gray-400', 'font-medium');
+                    els.modeTextRight.classList.remove('font-bold', 'text-indigo-600');
+                }
+                els.swapIcon?.classList.remove('rotate-180');
+                if (els.leftTitle) els.leftTitle.innerText = 'Select Unit';
+                if (els.rightTitle) els.rightTitle.innerText = 'Assign Users';
+                if (els.rightSubtitle) els.rightSubtitle.innerText = 'Select users to add to this Unit.';
+                if (els.overlayText) els.overlayText.innerText = 'Select a Unit';
             } else {
-                els.modeTextRight.classList.add('font-bold', 'text-indigo-600');
-                els.modeTextRight.classList.remove('text-gray-400', 'font-medium');
-                els.modeTextLeft.classList.add('text-gray-400', 'font-medium');
-                els.modeTextLeft.classList.remove('font-bold', 'text-indigo-600');
-                els.swapIcon.classList.add('rotate-180');
-                els.leftTitle.innerText = 'Select User';
-                els.rightTitle.innerText = 'Assign Unit';
-                els.rightSubtitle.innerText = 'User can only have ONE Unit.';
-                els.overlayText.innerText = 'Select a User';
+                if (els.modeTextLeft && els.modeTextRight) {
+                    els.modeTextRight.classList.add('font-bold', 'text-indigo-600');
+                    els.modeTextRight.classList.remove('text-gray-400', 'font-medium');
+                    els.modeTextLeft.classList.add('text-gray-400', 'font-medium');
+                    els.modeTextLeft.classList.remove('font-bold', 'text-indigo-600');
+                }
+                els.swapIcon?.classList.add('rotate-180');
+                if (els.leftTitle) els.leftTitle.innerText = 'Select User';
+                if (els.rightTitle) els.rightTitle.innerText = 'Assign Unit';
+                if (els.rightSubtitle) els.rightSubtitle.innerText = 'User can only have ONE Unit.';
+                if (els.overlayText) els.overlayText.innerText = 'Select a User';
             }
             renderLeftPanel();
         }
@@ -703,15 +712,18 @@
 
         // --- SELECTION LOGIC ---
         function selectLeftItem(id) {
-            state.selectedId = id;
-            renderLeftPanel();
-            els.rightOverlay.classList.add('hidden');
-
             const data = (state.mode === 'UNIT_TO_USER') ? unitsData : usersData;
             const item = data.find(u => u.id === id);
+            if (!item) return;
 
-            els.selectionBadge.innerText = item.name;
-            els.selectionBadge.classList.remove('hidden');
+            state.selectedId = id;
+            renderLeftPanel();
+            els.rightOverlay?.classList.add('hidden');
+
+            if (els.selectionBadge) {
+                els.selectionBadge.innerText = item.name;
+                els.selectionBadge.classList.remove('hidden');
+            }
             renderRightPanel();
         }
 
@@ -1052,6 +1064,19 @@
         async function submitCreateUnit(event) {
             event.preventDefault();
             const form = event.target;
+            const submitBtn = document.getElementById('create-unit-submit-btn');
+            const spinner = document.getElementById('create-unit-spinner');
+            const btnText = document.getElementById('create-unit-btn-text');
+
+            if (submitBtn?.disabled) return;
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-70', 'cursor-wait');
+            }
+            spinner?.classList.remove('hidden');
+            if (btnText) btnText.textContent = 'Creating...';
+
             const formData = new FormData(form);
             const data = Object.fromEntries(formData.entries());
 
@@ -1086,6 +1111,13 @@
                 }
             } catch (error) {
                 showToast('Error', error.message, 'error');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-70', 'cursor-wait');
+                }
+                spinner?.classList.add('hidden');
+                if (btnText) btnText.textContent = 'Create Unit';
             }
         }
     </script>

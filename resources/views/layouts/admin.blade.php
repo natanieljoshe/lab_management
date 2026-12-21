@@ -105,6 +105,12 @@
         [role="dialog"] .bg-gray-50,
         [role="dialog"] .bg-slate-50,
         [role="dialog"] .bg-neutral-50,
+        [id$="-modal"] .bg-white,
+        [id$="-modal"] .bg-gray-50,
+        [id$="-modal"] .bg-slate-50,
+        [id$="Modal"] .bg-white,
+        [id$="Modal"] .bg-gray-50,
+        [id$="Modal"] .bg-slate-50,
         #layout-modal-area,
         #layout-modal-area .bg-white {
             background-color: var(--clr-bg) !important;
@@ -114,7 +120,9 @@
         #main-content .shadow-md,
         #main-content .shadow-lg,
         #main-content .shadow-xl,
-        [role="dialog"] .shadow-xl {
+        [role="dialog"] .shadow-xl,
+        [id$="-modal"] .shadow-xl,
+        [id$="Modal"] .shadow-xl {
             box-shadow: var(--neu-shadow-sm) !important;
         }
 
@@ -124,7 +132,9 @@
         #main-content .rounded-xl,
         #main-content .rounded-2xl,
         [role="dialog"] .rounded-xl,
-        [role="dialog"] .rounded-2xl {
+        [role="dialog"] .rounded-2xl,
+        [id$="-modal"] .rounded-xl,
+        [id$="Modal"] .rounded-xl {
             border-radius: 10px !important;
         }
 
@@ -133,14 +143,22 @@
         #main-content .rounded-full:not(.animate-spin),
         [role="dialog"] .rounded-lg,
         [role="dialog"] .rounded-md,
-        [role="dialog"] .rounded-full:not(.animate-spin) {
+        [role="dialog"] .rounded-full:not(.animate-spin),
+        [id$="-modal"] .rounded-lg,
+        [id$="-modal"] .rounded-md,
+        [id$="-modal"] .rounded-full:not(.animate-spin),
+        [id$="Modal"] .rounded-lg,
+        [id$="Modal"] .rounded-md,
+        [id$="Modal"] .rounded-full:not(.animate-spin) {
             border-radius: 6px !important;
         }
 
-        /* Tables & DataTables */
+        /* Tables & DataTables (hilangkan putih di semua baris/kolom/stripe) */
         #main-content table,
         #main-content table.dataTable,
-        [role="dialog"] table {
+        [role="dialog"] table,
+        [id$="-modal"] table,
+        [id$="Modal"] table {
             background-color: var(--clr-bg) !important;
             color: var(--clr-navy) !important;
         }
@@ -149,24 +167,46 @@
         #main-content thead th,
         #main-content table.dataTable thead th,
         [role="dialog"] thead,
-        [role="dialog"] thead th {
+        [role="dialog"] thead th,
+        [id$="-modal"] thead,
+        [id$="-modal"] thead th,
+        [id$="Modal"] thead,
+        [id$="Modal"] thead th {
             background-color: rgba(26, 45, 74, 0.05) !important;
             color: var(--clr-navy) !important;
             border-bottom: 1px solid rgba(26, 45, 74, 0.14) !important;
         }
 
+        #main-content tbody,
         #main-content tbody tr,
+        #main-content tbody td,
         #main-content table.dataTable tbody tr,
-        [role="dialog"] tbody tr {
+        #main-content table.dataTable.stripe tbody tr.odd,
+        #main-content table.dataTable.display tbody tr.odd,
+        #main-content table.dataTable tbody tr.even,
+        #main-content table.dataTable tbody td,
+        #main-content table.dataTable tbody td.sorting_1,
+        [role="dialog"] tbody tr,
+        [role="dialog"] tbody td,
+        [id$="-modal"] tbody tr,
+        [id$="-modal"] tbody td,
+        [id$="Modal"] tbody tr,
+        [id$="Modal"] tbody td {
             background-color: var(--clr-bg) !important;
             border-color: rgba(26, 45, 74, 0.08) !important;
             transition: background-color 0.15s ease;
         }
 
         #main-content tbody tr:hover,
+        #main-content tbody tr:hover td,
         #main-content table.dataTable tbody tr:hover,
-        [role="dialog"] tbody tr:hover {
-            background-color: rgba(245, 126, 33, 0.06) !important;
+        #main-content table.dataTable.hover tbody tr:hover,
+        #main-content table.dataTable.display tbody tr:hover,
+        #main-content table.dataTable tbody tr:hover td,
+        [role="dialog"] tbody tr:hover,
+        [id$="-modal"] tbody tr:hover,
+        [id$="Modal"] tbody tr:hover {
+            background-color: rgba(245, 126, 33, 0.08) !important;
         }
 
         .dataTables_wrapper .dataTables_filter input,
@@ -178,11 +218,16 @@
             padding: 0.3rem 0.6rem !important;
         }
 
+        #main-content .dataTables_wrapper .dataTables_paginate .paginate_button,
         .dataTables_wrapper .dataTables_paginate .paginate_button {
+            background: var(--clr-bg) !important;
             border-radius: 6px !important;
+            border-color: rgba(26, 45, 74, 0.16) !important;
             color: var(--clr-navy) !important;
         }
 
+        #main-content .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+        #main-content .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover,
         .dataTables_wrapper .dataTables_paginate .paginate_button.current,
         .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
             background: var(--clr-navy) !important;
@@ -190,6 +235,7 @@
             border-color: var(--clr-navy) !important;
         }
 
+        #main-content .dataTables_wrapper .dataTables_paginate .paginate_button:hover,
         .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
             background: var(--clr-orange) !important;
             color: var(--clr-bg) !important;
@@ -331,11 +377,64 @@
             color: var(--clr-bg) !important;
         }
 
-        /* Hilangkan warna ungu/indigo/violet di seluruh halaman & modal admin */
+        /* Hilangkan warna ungu/indigo/violet & border warna-warni di seluruh halaman & modal admin */
         #main-content .border-l-4,
         [role="dialog"] .border-l-4 {
             border-left-width: 1px !important;
             border-left-color: rgba(26, 45, 74, 0.12) !important;
+        }
+
+        #main-content [class*="border-red-"],
+        #main-content [class*="border-rose-"],
+        #main-content [class*="border-amber-"],
+        #main-content [class*="border-yellow-"],
+        #main-content [class*="border-orange-"],
+        #main-content [class*="border-emerald-"],
+        #main-content [class*="border-green-"],
+        #main-content [class*="border-teal-"],
+        #main-content [class*="border-cyan-"],
+        #main-content [class*="border-sky-"],
+        #main-content [class*="border-blue-"],
+        #main-content [class*="border-pink-"],
+        [role="dialog"] [class*="border-red-"],
+        [role="dialog"] [class*="border-rose-"],
+        [role="dialog"] [class*="border-amber-"],
+        [role="dialog"] [class*="border-yellow-"],
+        [role="dialog"] [class*="border-orange-"],
+        [role="dialog"] [class*="border-emerald-"],
+        [role="dialog"] [class*="border-green-"],
+        [role="dialog"] [class*="border-teal-"],
+        [role="dialog"] [class*="border-cyan-"],
+        [role="dialog"] [class*="border-sky-"],
+        [role="dialog"] [class*="border-blue-"],
+        [role="dialog"] [class*="border-pink-"] {
+            border-color: rgba(26, 45, 74, 0.14) !important;
+        }
+
+        #main-content [class*="text-blue-"],
+        #main-content [class*="text-sky-"],
+        #main-content [class*="text-cyan-"],
+        #main-content [class*="text-teal-"],
+        #main-content [class*="text-emerald-"],
+        #main-content [class*="text-green-"],
+        #main-content [class*="text-pink-"],
+        [role="dialog"] [class*="text-blue-"],
+        [role="dialog"] [class*="text-sky-"],
+        [role="dialog"] [class*="text-cyan-"],
+        [role="dialog"] [class*="text-teal-"],
+        [role="dialog"] [class*="text-emerald-"],
+        [role="dialog"] [class*="text-green-"],
+        [role="dialog"] [class*="text-pink-"] {
+            color: var(--clr-navy) !important;
+        }
+
+        #main-content [class*="text-amber-"],
+        #main-content [class*="text-orange-"],
+        #main-content [class*="text-yellow-"],
+        [role="dialog"] [class*="text-amber-"],
+        [role="dialog"] [class*="text-orange-"],
+        [role="dialog"] [class*="text-yellow-"] {
+            color: var(--clr-orange) !important;
         }
 
         #main-content [class*="text-indigo"],
@@ -400,6 +499,65 @@
         [role="dialog"] [class*="bg-violet-"]:hover {
             background-color: var(--clr-orange) !important;
             color: var(--clr-bg) !important;
+        }
+
+        /* Hilangkan sisa hover biru/ungu/hijau/abu pada tombol sekunder, link & row */
+        #main-content .border-l-2,
+        #main-content .border-l-8,
+        [role="dialog"] .border-l-2,
+        [id$="-modal"] .border-l-4,
+        [id$="Modal"] .border-l-4 {
+            border-left-width: 1px !important;
+            border-left-color: rgba(26, 45, 74, 0.12) !important;
+        }
+
+        #main-content [class*="hover:bg-blue-"]:hover,
+        #main-content [class*="hover:bg-indigo-"]:hover,
+        #main-content [class*="hover:bg-purple-"]:hover,
+        #main-content [class*="hover:bg-violet-"]:hover,
+        #main-content [class*="hover:bg-sky-"]:hover,
+        #main-content [class*="hover:bg-emerald-"]:hover,
+        #main-content [class*="hover:bg-teal-"]:hover,
+        #main-content [class*="hover:bg-green-"]:hover {
+            background-color: rgba(245, 126, 33, 0.12) !important;
+            color: var(--clr-navy) !important;
+        }
+
+        #main-content button[class*="bg-"][class*="hover:bg-"]:hover,
+        #main-content a[class*="bg-indigo-"][class*="hover:bg-"]:hover,
+        #main-content a[class*="bg-blue-"][class*="hover:bg-"]:hover,
+        #main-content a[class*="bg-emerald-"][class*="hover:bg-"]:hover {
+            background-color: var(--clr-orange) !important;
+            color: var(--clr-bg) !important;
+        }
+
+        #main-content [class*="hover:bg-gray-"]:hover,
+        #main-content [class*="hover:bg-slate-"]:hover,
+        [role="dialog"] [class*="hover:bg-gray-"]:hover,
+        [role="dialog"] [class*="hover:bg-slate-"]:hover {
+            background-color: rgba(26, 45, 74, 0.05) !important;
+        }
+
+        #main-content [class*="hover:text-blue-"]:hover,
+        #main-content [class*="hover:text-sky-"]:hover,
+        #main-content [class*="hover:text-emerald-"]:hover,
+        #main-content [class*="hover:text-green-"]:hover {
+            color: var(--clr-orange) !important;
+        }
+
+        /* Active sidebar state tetap konsisten meski halaman lain menambah bg-slate-100 */
+        #sidenav-8 a[data-te-sidenav-link-ref].active,
+        #sidenav-8 a[data-te-sidenav-link-ref].bg-slate-100,
+        #sidenav-8 a[data-te-sidenav-link-ref].bg-indigo-50 {
+            background: var(--clr-bg) !important;
+            color: var(--clr-navy) !important;
+            font-weight: 700 !important;
+            box-shadow: var(--neu-inset) !important;
+        }
+
+        #sidenav-8 a[data-te-sidenav-link-ref].active svg,
+        #sidenav-8 a[data-te-sidenav-link-ref].bg-slate-100 svg {
+            color: var(--clr-orange) !important;
         }
 
         .neu-card {
@@ -1564,10 +1722,39 @@
             }
 
             // ============================================
-            // GLOBAL DOUBLE-CLICK / DOUBLE-SUBMIT GUARD
+            // GLOBAL DOUBLE-CLICK / LOADING GUARD
             // ============================================
             let lastActionBtn = null;
             let lastActionTimer = null;
+
+            function setButtonLoading(btn, isLoading) {
+                if (!btn) return;
+                if (isLoading) {
+                    if (btn.disabled || btn.dataset.reqLocked === '1') return false;
+                    btn.dataset.reqLocked = '1';
+                    btn.disabled = true;
+                    btn.classList.add('opacity-70', 'cursor-wait');
+
+                    if (btn.tagName === 'BUTTON' && !btn.querySelector('.animate-spin')) {
+                        btn.dataset.origHtml = btn.innerHTML;
+                        const hasText = btn.textContent.trim().length > 0;
+                        const spinnerSvg = '<svg class="w-4 h-4 animate-spin shrink-0 inline-block" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>';
+                        btn.innerHTML = hasText
+                            ? `<span class="inline-flex items-center justify-center gap-1.5">${spinnerSvg}<span>Memproses...</span></span>`
+                            : spinnerSvg;
+                    }
+                    return true;
+                } else {
+                    if (btn.dataset.reqLocked !== '1') return;
+                    delete btn.dataset.reqLocked;
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-70', 'cursor-wait');
+                    if (btn.dataset.origHtml !== undefined) {
+                        btn.innerHTML = btn.dataset.origHtml;
+                        delete btn.dataset.origHtml;
+                    }
+                }
+            }
 
             // 1. Capture-phase cooldown (650ms) untuk semua tombol di admin
             document.addEventListener('click', function(e) {
@@ -1575,7 +1762,7 @@
                 if (!btn) return;
                 if (btn.closest('.ts-wrapper') || btn.hasAttribute('data-no-lock')) return;
 
-                if (btn.disabled || btn.dataset.clickLocked === '1' || btn.dataset.ajaxLocked === '1') {
+                if (btn.disabled || btn.dataset.clickLocked === '1' || btn.dataset.reqLocked === '1') {
                     e.preventDefault();
                     e.stopImmediatePropagation();
                     return;
@@ -1590,42 +1777,43 @@
                 clearTimeout(lastActionTimer);
                 lastActionTimer = setTimeout(() => {
                     lastActionBtn = null;
-                }, 200);
+                }, 250);
             }, true);
 
-            // 2. Lock tombol pemicu selama jQuery AJAX mutasi berjalan
+            // 2. Lock + spinner untuk jQuery AJAX mutasi
             if (window.jQuery) {
-                let inFlightAjax = 0;
-                const ajaxLockedBtns = new Set();
-
                 $(document).ajaxSend(function(event, jqxhr, settings) {
                     const method = (settings.type || 'GET').toUpperCase();
                     if (method === 'GET') return;
-                    inFlightAjax++;
 
-                    if (lastActionBtn && !lastActionBtn.disabled) {
-                        const targetBtn = lastActionBtn;
-                        targetBtn.dataset.ajaxLocked = '1';
-                        targetBtn.disabled = true;
-                        targetBtn.classList.add('opacity-70', 'cursor-wait');
-                        ajaxLockedBtns.add(targetBtn);
-                        jqxhr.__lockedBtn = targetBtn;
+                    if (lastActionBtn && setButtonLoading(lastActionBtn, true)) {
+                        jqxhr.__lockedBtn = lastActionBtn;
                     }
                 });
 
                 $(document).ajaxComplete(function(event, jqxhr) {
-                    const btn = jqxhr && jqxhr.__lockedBtn;
-                    if (btn && ajaxLockedBtns.has(btn)) {
-                        delete btn.dataset.ajaxLocked;
-                        btn.disabled = false;
-                        btn.classList.remove('opacity-70', 'cursor-wait');
-                        ajaxLockedBtns.delete(btn);
+                    if (jqxhr && jqxhr.__lockedBtn) {
+                        setButtonLoading(jqxhr.__lockedBtn, false);
                     }
-                    inFlightAjax = Math.max(0, inFlightAjax - 1);
                 });
             }
 
-            // 3. Lock tombol submit pada form non-AJAX saat submit berjalan
+            // 3. Lock + spinner untuk fetch() mutasi
+            if (window.fetch) {
+                const nativeFetch = window.fetch.bind(window);
+                window.fetch = function(input, init = {}) {
+                    const method = (init.method || (input && input.method) || 'GET').toUpperCase();
+                    let lockedBtn = null;
+                    if (method !== 'GET' && lastActionBtn && setButtonLoading(lastActionBtn, true)) {
+                        lockedBtn = lastActionBtn;
+                    }
+                    return nativeFetch(input, init).finally(() => {
+                        if (lockedBtn) setButtonLoading(lockedBtn, false);
+                    });
+                };
+            }
+
+            // 4. Lock + spinner untuk form non-AJAX
             document.addEventListener('submit', function(e) {
                 if (e.defaultPrevented) return;
                 const form = e.target;
@@ -1637,10 +1825,11 @@
                 }
                 form.dataset.submitting = '1';
 
-                const submitters = form.querySelectorAll('button[type="submit"], input[type="submit"], button:not([type])');
-                submitters.forEach((btn) => {
+                const submitBtn = e.submitter || form.querySelector('button[type="submit"], input[type="submit"], button:not([type])');
+                if (submitBtn) setButtonLoading(submitBtn, true);
+
+                form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((btn) => {
                     btn.disabled = true;
-                    btn.classList.add('opacity-70', 'cursor-wait');
                 });
             });
         });
