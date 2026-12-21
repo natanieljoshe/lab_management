@@ -456,7 +456,7 @@
                         <input type="hidden" id="modal-itemable-id" name="itemable_id">
 
                         {{-- Select Status --}}
-                        <div>
+                        <div id="repair-status-field">
                             <label class="block text-sm font-semibold text-gray-700 mb-2">Status Baru</label>
                             <select id="modal-status-select" name="status" class="w-full">
                                 <option value="0">Pending (Menunggu Diproses)</option>
@@ -512,6 +512,23 @@
             @apply block w-full px-4 py-3 text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white;
             padding-top: 0.6rem;
             padding-bottom: 0.6rem;
+        }
+
+        #repair-status-field .ts-control {
+            position: relative;
+            padding-right: 2.5rem !important;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1rem 1rem;
+        }
+
+        #repair-status-field .ts-control::after {
+            display: none !important;
+        }
+
+        #repair-status-field .ts-wrapper.dropdown-active .ts-control {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 10 5-5 5 5' fill='none' stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8'/%3E%3C/svg%3E");
         }
 
         .ts-dropdown {
@@ -749,9 +766,10 @@
 
             const closeModal = () => modal.classList.add('hidden');
             closeModalBtns.forEach(el => {
-                if (el) el.addEventListener('click', (e) => {
-                    if (e.target === el) closeModal();
-                })
+                if (!el) return;
+                el.addEventListener('click', (e) => {
+                    if (el.id !== 'update-status-overlay' || e.target === el) closeModal();
+                });
             });
 
             // Submit Form (Kirim Array items untuk Partial Update)
