@@ -47,7 +47,7 @@
                                 <td class="py-3 px-4 font-bold text-gray-900 text-sm">{{ $lab->code }}</td>
                                 <td class="py-3 px-4 font-medium text-gray-800">{{ $lab->name }}</td>
                                 <td class="py-3 px-4 text-center">
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-semibold {{ $lab->type === 'internal' ? 'bg-indigo-100 text-indigo-700' : 'bg-gray-100 text-gray-700' }}">
+                                    <span class="px-2.5 py-1 rounded-md text-[10px] font-semibold {{ $lab->type === 'internal' ? 'bg-[#1A2D4A]/10 text-[#1A2D4A]' : 'bg-gray-100 text-gray-700' }}">
                                         {{ ucfirst($lab->type) }}
                                     </span>
                                 </td>
@@ -61,9 +61,17 @@
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     @if ($lab->is_active)
-                                        <span class="text-emerald-600 font-bold text-sm">✓</span>
+                                        <span class="inline-flex items-center justify-center text-emerald-600" title="Aktif">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                                            </svg>
+                                        </span>
                                     @else
-                                        <span class="text-rose-600 font-bold text-sm">✗</span>
+                                        <span class="inline-flex items-center justify-center text-rose-600" title="Nonaktif">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
+                                        </span>
                                     @endif
                                 </td>
                                 <td class="py-3 px-4 text-gray-500 text-[11px]">{{ $lab->notes ?: '-' }}</td>

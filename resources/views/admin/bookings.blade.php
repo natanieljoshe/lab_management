@@ -528,9 +528,9 @@ function viewDetail(bookingId) {
                             
                             return `
                                 <div class="col-span-2 mt-2">
-                                    <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3">
-                                        <p class="text-sm font-semibold text-indigo-900">📦 Ringkasan Peminjaman:</p>
-                                        <p class="text-sm text-indigo-800 mt-1">${summary.join(' + ')}</p>
+                                    <div class="bg-[#FBFAF5] border border-[#1A2D4A]/15 rounded-lg p-3">
+                                        <p class="text-sm font-semibold text-[#1A2D4A]">Ringkasan Peminjaman:</p>
+                                        <p class="text-sm text-[#1A2D4A]/80 mt-1">${summary.join(' + ')}</p>
                                     </div>
                                 </div>
                             `;
@@ -770,8 +770,8 @@ function returnItems(bookingId) {
                                                 <label class="text-xs text-gray-600 mb-1 block">Kondisi Barang:</label>
                                                 <select id="status_${item.id}" class="w-full px-3 py-2 border rounded">
                                                     <option value="">-- Pilih Status --</option>
-                                                    <option value="1">✓ Baik</option>
-                                                    <option value="0">✗ Rusak</option>
+                                                    <option value="1">Baik</option>
+                                                    <option value="0">Rusak</option>
                                                 </select>
                                             </div>
                                             <div>

@@ -48,20 +48,401 @@
     </script>
 
     <style>
+        /* ============================================ */
+        /* DESIGN TOKENS & NEUMORPHISM (#FBFAF5/#1A2D4A/#F57E21) */
+        /* ============================================ */
+        :root {
+            --clr-bg: #FBFAF5;
+            --clr-navy: #1A2D4A;
+            --clr-orange: #F57E21;
+            --clr-muted: rgba(26, 45, 74, 0.65);
+            --clr-line: rgba(26, 45, 74, 0.12);
+            --neu-shadow: 6px 6px 14px rgba(26, 45, 74, 0.08), -6px -6px 14px rgba(255, 255, 255, 0.9);
+            --neu-shadow-sm: 3px 3px 8px rgba(26, 45, 74, 0.08), -3px -3px 8px rgba(255, 255, 255, 0.9);
+            --neu-inset: inset 3px 3px 7px rgba(26, 45, 74, 0.08), inset -3px -3px 7px rgba(255, 255, 255, 0.9);
+            --sidebar-width: 248px;
+        }
+
+        body {
+            background-color: var(--clr-bg);
+            color: var(--clr-navy);
+            font-family: "Open Sans", sans-serif;
+        }
+
+        /* Custom Thin Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--clr-bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(26, 45, 74, 0.35);
+            border: 2px solid var(--clr-bg);
+            border-radius: 6px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--clr-orange);
+        }
+
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(26, 45, 74, 0.35) var(--clr-bg);
+        }
+
+        /* ============================================ */
+        /* UNIFIED SURFACE, TABLE, POPUP, BADGE & HOVER */
+        /* ============================================ */
+        #main-content .bg-white,
+        #main-content .bg-gray-50,
+        #main-content .bg-slate-50,
+        #main-content .bg-neutral-50,
+        [role="dialog"] .bg-white,
+        [role="dialog"] .bg-gray-50,
+        [role="dialog"] .bg-slate-50,
+        [role="dialog"] .bg-neutral-50,
+        #layout-modal-area,
+        #layout-modal-area .bg-white {
+            background-color: var(--clr-bg) !important;
+        }
+
+        #main-content .shadow-sm,
+        #main-content .shadow-md,
+        #main-content .shadow-lg,
+        #main-content .shadow-xl,
+        [role="dialog"] .shadow-xl {
+            box-shadow: var(--neu-shadow-sm) !important;
+        }
+
+        /* Rounded tipis & konsisten */
+        .neu-card,
+        #layout-modal-area,
+        #main-content .rounded-xl,
+        #main-content .rounded-2xl,
+        [role="dialog"] .rounded-xl,
+        [role="dialog"] .rounded-2xl {
+            border-radius: 10px !important;
+        }
+
+        #main-content .rounded-lg,
+        #main-content .rounded-md,
+        #main-content .rounded-full:not(.animate-spin),
+        [role="dialog"] .rounded-lg,
+        [role="dialog"] .rounded-md,
+        [role="dialog"] .rounded-full:not(.animate-spin) {
+            border-radius: 6px !important;
+        }
+
+        /* Tables & DataTables */
+        #main-content table,
+        #main-content table.dataTable,
+        [role="dialog"] table {
+            background-color: var(--clr-bg) !important;
+            color: var(--clr-navy) !important;
+        }
+
+        #main-content thead,
+        #main-content thead th,
+        #main-content table.dataTable thead th,
+        [role="dialog"] thead,
+        [role="dialog"] thead th {
+            background-color: rgba(26, 45, 74, 0.05) !important;
+            color: var(--clr-navy) !important;
+            border-bottom: 1px solid rgba(26, 45, 74, 0.14) !important;
+        }
+
+        #main-content tbody tr,
+        #main-content table.dataTable tbody tr,
+        [role="dialog"] tbody tr {
+            background-color: var(--clr-bg) !important;
+            border-color: rgba(26, 45, 74, 0.08) !important;
+            transition: background-color 0.15s ease;
+        }
+
+        #main-content tbody tr:hover,
+        #main-content table.dataTable tbody tr:hover,
+        [role="dialog"] tbody tr:hover {
+            background-color: rgba(245, 126, 33, 0.06) !important;
+        }
+
+        .dataTables_wrapper .dataTables_filter input,
+        .dataTables_wrapper .dataTables_length select {
+            background-color: var(--clr-bg) !important;
+            color: var(--clr-navy) !important;
+            border: 1px solid rgba(26, 45, 74, 0.2) !important;
+            border-radius: 6px !important;
+            padding: 0.3rem 0.6rem !important;
+        }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button {
+            border-radius: 6px !important;
+            color: var(--clr-navy) !important;
+        }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+            background: var(--clr-navy) !important;
+            color: var(--clr-bg) !important;
+            border-color: var(--clr-navy) !important;
+        }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+            background: var(--clr-orange) !important;
+            color: var(--clr-bg) !important;
+            border-color: var(--clr-orange) !important;
+        }
+
+        /* Inputs & Selects */
+        #main-content input:not([type="checkbox"]):not([type="radio"]),
+        #main-content select,
+        #main-content textarea,
+        [role="dialog"] input:not([type="checkbox"]):not([type="radio"]),
+        [role="dialog"] select,
+        [role="dialog"] textarea {
+            background-color: var(--clr-bg) !important;
+            color: var(--clr-navy) !important;
+            border-color: rgba(26, 45, 74, 0.2) !important;
+            border-radius: 6px !important;
+        }
+
+        #main-content input:not([type="checkbox"]):not([type="radio"]):focus,
+        #main-content select:focus,
+        #main-content textarea:focus,
+        [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):focus,
+        [role="dialog"] select:focus,
+        [role="dialog"] textarea:focus {
+            border-color: var(--clr-orange) !important;
+            box-shadow: 0 0 0 2px rgba(245, 126, 33, 0.2) !important;
+            outline: none !important;
+        }
+
+        /* Status Badges: Konsisten 3 warna (#FBFAF5, #1A2D4A, #F57E21) */
+        #main-content .bg-emerald-100,
+        #main-content .bg-green-100,
+        #main-content .bg-indigo-100,
+        #main-content .bg-blue-100,
+        #main-content .bg-sky-100,
+        #main-content .bg-teal-100,
+        #main-content .bg-cyan-100,
+        #main-content .bg-gray-100,
+        #main-content .bg-slate-100,
+        [role="dialog"] .bg-emerald-100,
+        [role="dialog"] .bg-green-100,
+        [role="dialog"] .bg-indigo-100,
+        [role="dialog"] .bg-blue-100,
+        [role="dialog"] .bg-gray-100 {
+            background-color: rgba(26, 45, 74, 0.08) !important;
+            color: var(--clr-navy) !important;
+            border: 1px solid rgba(26, 45, 74, 0.14) !important;
+        }
+
+        #main-content .bg-amber-100,
+        #main-content .bg-yellow-100,
+        #main-content .bg-orange-100,
+        #main-content .bg-red-100,
+        #main-content .bg-rose-100,
+        #main-content .bg-purple-100,
+        #main-content .bg-pink-100,
+        [role="dialog"] .bg-amber-100,
+        [role="dialog"] .bg-yellow-100,
+        [role="dialog"] .bg-orange-100,
+        [role="dialog"] .bg-red-100,
+        [role="dialog"] .bg-rose-100 {
+            background-color: rgba(245, 126, 33, 0.14) !important;
+            color: var(--clr-navy) !important;
+            border: 1px solid rgba(245, 126, 33, 0.35) !important;
+        }
+
+        #main-content .bg-indigo-50,
+        #main-content .bg-blue-50,
+        #main-content .bg-emerald-50,
+        [role="dialog"] .bg-indigo-50,
+        [role="dialog"] .bg-blue-50,
+        [role="dialog"] .bg-emerald-50 {
+            background-color: rgba(26, 45, 74, 0.04) !important;
+            color: var(--clr-navy) !important;
+            border-color: rgba(26, 45, 74, 0.14) !important;
+        }
+
+        #main-content .bg-amber-50,
+        #main-content .bg-yellow-50,
+        #main-content .bg-red-50,
+        #main-content .bg-rose-50,
+        [role="dialog"] .bg-amber-50,
+        [role="dialog"] .bg-red-50,
+        [role="dialog"] .bg-rose-50 {
+            background-color: rgba(245, 126, 33, 0.07) !important;
+            color: var(--clr-navy) !important;
+            border-color: rgba(245, 126, 33, 0.3) !important;
+        }
+
+        /* Buttons & Hover */
+        #main-content .bg-indigo-600,
+        #main-content .bg-blue-600,
+        #main-content .bg-emerald-600,
+        #main-content .bg-teal-600,
+        #main-content .bg-purple-600,
+        [role="dialog"] .bg-indigo-600,
+        [role="dialog"] .bg-blue-600,
+        [role="dialog"] .bg-emerald-600 {
+            background-color: var(--clr-navy) !important;
+            color: var(--clr-bg) !important;
+            border-radius: 6px !important;
+            transition: background-color 0.18s ease !important;
+        }
+
+        #main-content .bg-indigo-600:hover,
+        #main-content .bg-blue-600:hover,
+        #main-content .bg-emerald-600:hover,
+        #main-content .bg-teal-600:hover,
+        #main-content .bg-purple-600:hover,
+        [role="dialog"] .bg-indigo-600:hover,
+        [role="dialog"] .bg-blue-600:hover,
+        [role="dialog"] .bg-emerald-600:hover {
+            background-color: var(--clr-orange) !important;
+            color: var(--clr-bg) !important;
+        }
+
+        #main-content .bg-amber-600,
+        #main-content .bg-orange-600,
+        #main-content .bg-red-600,
+        #main-content .bg-rose-600,
+        [role="dialog"] .bg-amber-600,
+        [role="dialog"] .bg-red-600,
+        [role="dialog"] .bg-rose-600 {
+            background-color: var(--clr-orange) !important;
+            color: var(--clr-bg) !important;
+            border-radius: 6px !important;
+            transition: background-color 0.18s ease !important;
+        }
+
+        #main-content .bg-amber-600:hover,
+        #main-content .bg-orange-600:hover,
+        #main-content .bg-red-600:hover,
+        #main-content .bg-rose-600:hover,
+        [role="dialog"] .bg-amber-600:hover,
+        [role="dialog"] .bg-red-600:hover,
+        [role="dialog"] .bg-rose-600:hover {
+            background-color: var(--clr-navy) !important;
+            color: var(--clr-bg) !important;
+        }
+
+        /* Hilangkan warna ungu/indigo/violet di seluruh halaman & modal admin */
+        #main-content .border-l-4,
+        [role="dialog"] .border-l-4 {
+            border-left-width: 1px !important;
+            border-left-color: rgba(26, 45, 74, 0.12) !important;
+        }
+
+        #main-content [class*="text-indigo"],
+        #main-content [class*="text-purple"],
+        #main-content [class*="text-violet"],
+        [role="dialog"] [class*="text-indigo"],
+        [role="dialog"] [class*="text-purple"],
+        [role="dialog"] [class*="text-violet"] {
+            color: var(--clr-navy) !important;
+        }
+
+        #main-content [class*="hover:text-indigo"]:hover,
+        #main-content [class*="hover:text-purple"]:hover,
+        #main-content [class*="hover:text-violet"]:hover,
+        [role="dialog"] [class*="hover:text-indigo"]:hover,
+        [role="dialog"] [class*="hover:text-purple"]:hover,
+        [role="dialog"] [class*="hover:text-violet"]:hover {
+            color: var(--clr-orange) !important;
+        }
+
+        #main-content [class*="border-indigo"],
+        #main-content [class*="border-purple"],
+        #main-content [class*="border-violet"],
+        [role="dialog"] [class*="border-indigo"],
+        [role="dialog"] [class*="border-purple"],
+        [role="dialog"] [class*="border-violet"] {
+            border-color: rgba(26, 45, 74, 0.2) !important;
+        }
+
+        #main-content [class*="bg-indigo-500"],
+        #main-content [class*="bg-indigo-600"],
+        #main-content [class*="bg-indigo-700"],
+        #main-content [class*="bg-purple-500"],
+        #main-content [class*="bg-purple-600"],
+        #main-content [class*="bg-purple-700"],
+        #main-content [class*="bg-violet-"],
+        [role="dialog"] [class*="bg-indigo-500"],
+        [role="dialog"] [class*="bg-indigo-600"],
+        [role="dialog"] [class*="bg-indigo-700"],
+        [role="dialog"] [class*="bg-purple-500"],
+        [role="dialog"] [class*="bg-purple-600"],
+        [role="dialog"] [class*="bg-purple-700"],
+        [role="dialog"] [class*="bg-violet-"] {
+            background-color: var(--clr-navy) !important;
+            color: var(--clr-bg) !important;
+            border-radius: 6px !important;
+        }
+
+        #main-content [class*="bg-indigo-500"]:hover,
+        #main-content [class*="bg-indigo-600"]:hover,
+        #main-content [class*="bg-indigo-700"]:hover,
+        #main-content [class*="bg-purple-500"]:hover,
+        #main-content [class*="bg-purple-600"]:hover,
+        #main-content [class*="bg-purple-700"]:hover,
+        #main-content [class*="bg-violet-"]:hover,
+        [role="dialog"] [class*="bg-indigo-500"]:hover,
+        [role="dialog"] [class*="bg-indigo-600"]:hover,
+        [role="dialog"] [class*="bg-indigo-700"]:hover,
+        [role="dialog"] [class*="bg-purple-500"]:hover,
+        [role="dialog"] [class*="bg-purple-600"]:hover,
+        [role="dialog"] [class*="bg-purple-700"]:hover,
+        [role="dialog"] [class*="bg-violet-"]:hover {
+            background-color: var(--clr-orange) !important;
+            color: var(--clr-bg) !important;
+        }
+
+        .neu-card {
+            background: var(--clr-bg);
+            border-radius: 10px;
+            border: 1px solid rgba(26, 45, 74, 0.08);
+            box-shadow: var(--neu-shadow);
+        }
+
+        .neu-inset {
+            background: var(--clr-bg);
+            border-radius: 6px;
+            box-shadow: var(--neu-inset);
+        }
+
+        .neu-btn-primary {
+            background: var(--clr-navy);
+            color: var(--clr-bg);
+            border-radius: 6px;
+            box-shadow: var(--neu-shadow-sm);
+            transition: background-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .neu-btn-primary:hover {
+            background: var(--clr-orange);
+            color: var(--clr-bg);
+        }
+
         /* Accordion Styles */
         .nav-group {
             transition: all 0.3s ease;
         }
 
         .nav-group-header {
-            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-            border-left: 3px solid #6366f1;
+            background: var(--clr-bg);
+            border: 1px solid rgba(26, 45, 74, 0.06);
+            box-shadow: var(--neu-shadow-sm);
             font-weight: 700;
             letter-spacing: 0.5px;
         }
 
         .nav-group-header:hover {
-            background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
+            box-shadow: var(--neu-inset);
         }
 
         .nav-group-toggle {
@@ -81,58 +462,41 @@
         .nav-group-content.expanded {
             max-height: 1000px;
         }
-        
-        @keyframes iconGlow {
-            0%, 100% { filter: drop-shadow(0 0 2px currentColor); }
-            50% { filter: drop-shadow(0 0 6px currentColor); }
-        }
-        
-        a:hover svg, a.active svg { animation: iconGlow 2s ease-in-out infinite; }
-        
-        /* #labs:hover svg, #labs.active svg { color: #3b82f6; }
-        #items:hover svg, #items.active svg { color: #8b5cf6; }
-        #sets:hover svg, #sets.active svg { color: #10b981; }
-        #softwares:hover svg, #softwares.active svg { color: #b3621a; }
-        #repairs:hover svg, #repairs.active svg { color: #ef4444; }
-        #bookings:hover svg, #bookings.active svg { color: #ec4899; }
-        #roles:hover svg, #roles.active svg { color: #14b8a6; }
-        #permissions:hover svg, #permissions.active svg { color: #6366f1; }
-        #periods:hover svg, #periods.active svg { color: #f97316; }
-        #matkul:hover svg, #matkul.active svg { color: #06b6d4; }
-        #module:hover svg, #module.active svg { color: #22d3ee; }
-        #report_repairs:hover svg, #report_repairs.active svg { color: #84cc16; }
-        #repository:hover svg, #repository.active svg { color: #f59e0b; }
-        #report_bookings:hover svg, #report_bookings.active svg { color: #a855f7; } */
 
-        #sidenav-8 #labs:hover svg, #sidenav-8 #labs.active svg { color: #3b82f6; }
-        #sidenav-8 #items:hover svg, #sidenav-8 #items.active svg { color: #8b5cf6; }
-        #sidenav-8 #sets:hover svg, #sidenav-8 #sets.active svg { color: #10b981; }
-        #sidenav-8 #softwares:hover svg, #sidenav-8 #softwares.active svg { color: #b3621a; }
-        #sidenav-8 #repairs:hover svg, #sidenav-8 #repairs.active svg { color: #ef4444; }
-        #sidenav-8 #lab-issues:hover svg, #sidenav-8 #lab-issues.active svg { color: #f59e0b; }
-        #sidenav-8 #suggestions:hover svg, #sidenav-8 #suggestions.active svg { color: #10b981; }
-        #sidenav-8 #bookings:hover svg, #sidenav-8 #bookings.active svg { color: #ec4899; }
-        #sidenav-8 #roles:hover svg, #sidenav-8 #roles.active svg { color: #14b8a6; }
-        #sidenav-8 #permissions:hover svg, #sidenav-8 #permissions.active svg { color: #6366f1; }
-        #sidenav-8 #periods:hover svg, #sidenav-8 #periods.active svg { color: #f97316; }
-        #sidenav-8 #matkul:hover svg, #sidenav-8 #matkul.active svg { color: #06b6d4; }
-        #sidenav-8 #report_repairs:hover svg, #sidenav-8 #report_repairs.active svg { color: #84cc16; }
-        #sidenav-8 #repository:hover svg, #sidenav-8 #repository.active svg { color: #f59e0b; }
-        #sidenav-8 #report_bookings:hover svg, #sidenav-8 #report_bookings.active svg { color: #a855f7; }
+        #sidenav-8 .nav-link-item,
+        #sidenav-8 a[data-te-sidenav-link-ref] {
+            color: rgba(26, 45, 74, 0.78);
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        #sidenav-8 .nav-link-item:hover,
+        #sidenav-8 a[data-te-sidenav-link-ref]:hover {
+            background: rgba(26, 45, 74, 0.05);
+            color: var(--clr-navy);
+        }
+
+        #sidenav-8 a[data-te-sidenav-link-ref].active {
+            background: var(--clr-bg);
+            color: var(--clr-navy);
+            font-weight: 700;
+            box-shadow: var(--neu-inset);
+        }
+
+        #sidenav-8 a[data-te-sidenav-link-ref].active svg,
+        #sidenav-8 a[data-te-sidenav-link-ref]:hover svg {
+            color: var(--clr-orange);
+        }
 
         .ts-control {
             display: block;
             width: 100%;
-            padding-top: 0.80rem;
-            padding-bottom: 0.80rem;
-            padding-left: 1rem;
-            padding-right: 1rem;
-
-            font-size: 1rem;
+            padding: 0.75rem 1rem;
+            font-size: 0.95rem;
             line-height: 1.5rem;
-            color: #1f2937;
-            background-color: #ffffff;
-            border: 1px solid #d1d5db;
+            color: var(--clr-navy);
+            background-color: var(--clr-bg);
+            border: 1px solid rgba(26, 45, 74, 0.2);
             border-radius: 0.5rem;
             transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
         }
@@ -143,71 +507,67 @@
 
         .ts-wrapper.focus .ts-control {
             border-color: transparent !important;
-            box-shadow: 0 0 0 2px #6366f1;
+            box-shadow: 0 0 0 2px var(--clr-orange);
             outline: none;
         }
 
         .ts-wrapper.dropdown-active .ts-control {
             display: block;
             border-radius: 0.5rem !important;
-
-            border: 2px solid black !important;
-            box-shadow: 0 0 0 2px #6366f1 !important;
+            border: 1px solid var(--clr-navy) !important;
+            box-shadow: 0 0 0 2px var(--clr-orange) !important;
             outline: none !important;
         }
 
-        /* untuk item/pill yang DIPILIH */
+        /* untuk item yang DIPILIH */
         .ts-wrapper.multi .ts-control>div,
         .ts-wrapper.single .ts-control .item {
-            background-color: #e0e7ff;
-            color: #4338ca;
-            border-radius: 0.25rem;
+            background-color: rgba(26, 45, 74, 0.08);
+            color: var(--clr-navy);
+            border-radius: 0.375rem;
             padding: 0.125rem 0.5rem;
             margin: 0.125rem 0.25rem;
         }
 
         .ts-wrapper.multi .ts-control {
             padding-right: 2rem !important;
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%231A2D4A' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
             background-repeat: no-repeat;
             background-position: right 0.75rem center;
             background-size: 16px 12px;
         }
 
-        .ts-control.dropdown-active {}
-
         .ts-dropdown {
-            border: 1px solid #d1d5db;
-            background-color: white;
+            border: 1px solid rgba(26, 45, 74, 0.15);
+            background-color: var(--clr-bg);
             border-radius: 0.5rem;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            box-shadow: var(--neu-shadow);
             z-index: 9000 !important;
         }
 
         .ts-dropdown .option {
-            background-color: #ffffff;
+            background-color: var(--clr-bg);
             padding: 0.5rem 1rem;
         }
 
         .ts-dropdown .option.active,
         .ts-dropdown .option:hover {
-            background-color: #e0e7ff;
+            background-color: rgba(245, 126, 33, 0.12);
+            color: var(--clr-navy);
         }
 
         .ts-dropdown .create {
-            color: #2563eb;
+            color: var(--clr-orange);
         }
 
         /* ============================================ */
         /* CSS UNTUK RESIZER SIDEBAR (FIXED VERSION)    */
         /* ============================================ */
-        :root {
-            --sidebar-width: 240px;
-        }
-
         #sidenav-8 {
             width: var(--sidebar-width) !important;
-            transition: width 0s;
+            background-color: var(--clr-bg);
+            box-shadow: 6px 0 18px rgba(26, 45, 74, 0.08);
+            transition: transform 0.25s ease;
         }
 
         #main-content {
@@ -234,7 +594,7 @@
 
         #sidenav-resizer:hover,
         body.is-resizing #sidenav-resizer {
-            background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.6));
+            background: linear-gradient(90deg, transparent, rgba(245, 126, 33, 0.45));
         }
 
         body.is-resizing {
@@ -251,7 +611,7 @@
             transform: translateY(-50%);
             width: 3px;
             height: 40px;
-            background: rgba(99, 102, 241, 0.3);
+            background: rgba(245, 126, 33, 0.45);
             border-radius: 2px;
             opacity: 0;
             transition: opacity 0.2s;
@@ -331,242 +691,168 @@
         }
 
         .swal2-popup {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.85)) !important;
-            backdrop-filter: blur(20px) saturate(180%);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-            border-radius: 20px !important;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15),
-                0 0 0 1px rgba(255, 255, 255, 0.1) inset !important;
-            padding: 2rem !important;
-        }
-
-        /* Dark mode support */
-        .dark .swal2-popup {
-            background: linear-gradient(135deg, rgba(31, 41, 55, 0.95), rgba(31, 41, 55, 0.85)) !important;
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: #FBFAF5 !important;
+            border-radius: 10px !important;
+            border: 1px solid rgba(26, 45, 74, 0.12) !important;
+            box-shadow: 10px 10px 28px rgba(26, 45, 74, 0.16),
+                -6px -6px 20px rgba(255, 255, 255, 0.75) !important;
+            padding: 1.75rem !important;
+            color: #1A2D4A !important;
         }
 
         /* ============================================ */
-        /* TOAST STYLING - WARNA SESUAI TYPE (FIXED)    */
+        /* TOAST STYLING - KONSISTEN PALET PROJEK       */
         /* ============================================ */
 
         /* Base Toast Style */
         .swal2-toast-custom.swal2-popup {
             max-width: 400px !important;
-            backdrop-filter: blur(12px) saturate(180%);
-            -webkit-backdrop-filter: blur(12px) saturate(180%);
-            border-radius: 16px !important;
-            padding: 1rem 1.25rem !important;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1),
-                0 0 0 1px rgba(255, 255, 255, 0.18) inset !important;
-            border: 2px solid !important;
+            background: #1A2D4A !important;
+            color: #FBFAF5 !important;
+            border-radius: 8px !important;
+            padding: 0.9rem 1.2rem !important;
+            box-shadow: 6px 6px 18px rgba(26, 45, 74, 0.25) !important;
+            border: 1px solid rgba(245, 126, 33, 0.45) !important;
         }
 
-        /* SUCCESS TOAST - Hijau */
-        .swal2-toast-custom.swal2-popup.swal2-icon-success {
-            background: linear-gradient(135deg, rgba(16, 185, 129, 0.95), rgba(5, 150, 105, 0.95)) !important;
-            border-color: rgba(16, 185, 129, 0.5) !important;
-        }
-
-        .dark .swal2-toast-custom.swal2-popup.swal2-icon-success {
-            background: linear-gradient(135deg, rgba(16, 185, 129, 0.9), rgba(5, 150, 105, 0.9)) !important;
-        }
-
-        /* ERROR TOAST - Merah */
-        .swal2-toast-custom.swal2-popup.swal2-icon-error {
-            background: linear-gradient(135deg, rgba(239, 68, 68, 0.95), rgba(220, 38, 38, 0.95)) !important;
-            border-color: rgba(239, 68, 68, 0.5) !important;
-        }
-
-        .dark .swal2-toast-custom.swal2-popup.swal2-icon-error {
-            background: linear-gradient(135deg, rgba(239, 68, 68, 0.9), rgba(220, 38, 38, 0.9)) !important;
-        }
-
-        /* WARNING TOAST - Kuning/Orange */
-        .swal2-toast-custom.swal2-popup.swal2-icon-warning {
-            background: linear-gradient(135deg, rgba(251, 146, 60, 0.95), rgba(249, 115, 22, 0.95)) !important;
-            border-color: rgba(251, 146, 60, 0.5) !important;
-        }
-
-        .dark .swal2-toast-custom.swal2-popup.swal2-icon-warning {
-            background: linear-gradient(135deg, rgba(251, 146, 60, 0.9), rgba(249, 115, 22, 0.9)) !important;
-        }
-
-        /* INFO TOAST - Biru */
-        .swal2-toast-custom.swal2-popup.swal2-icon-info {
-            background: linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(37, 99, 235, 0.95)) !important;
-            border-color: rgba(59, 130, 246, 0.5) !important;
-        }
-
-        .dark .swal2-toast-custom.swal2-popup.swal2-icon-info {
-            background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(37, 99, 235, 0.9)) !important;
-        }
-
-        /* NETWORK ERROR TOAST - Ungu/Purple */
+        .swal2-toast-custom.swal2-popup.swal2-icon-success,
+        .swal2-toast-custom.swal2-popup.swal2-icon-error,
+        .swal2-toast-custom.swal2-popup.swal2-icon-warning,
+        .swal2-toast-custom.swal2-popup.swal2-icon-info,
         .swal2-toast-network.swal2-popup {
-            background: linear-gradient(135deg, rgba(139, 92, 246, 0.95), rgba(124, 58, 237, 0.95)) !important;
-            border-color: rgba(139, 92, 246, 0.5) !important;
+            background: #1A2D4A !important;
+            border-color: rgba(245, 126, 33, 0.55) !important;
         }
 
-        .dark .swal2-toast-network.swal2-popup {
-            background: linear-gradient(135deg, rgba(139, 92, 246, 0.9), rgba(124, 58, 237, 0.9)) !important;
-        }
-
-        /* Toast Title & Text - Selalu Putih untuk Toast Berwarna */
+        /* Toast Title & Text */
         .swal2-toast-custom .swal2-title {
-            color: #ffffff !important;
+            color: #FBFAF5 !important;
             font-weight: 700 !important;
-            font-size: 1.125rem !important;
+            font-size: 1rem !important;
             margin: 0 !important;
         }
 
         .swal2-toast-custom .swal2-html-container {
-            color: rgba(255, 255, 255, 0.95) !important;
-            font-size: 0.875rem !important;
-            margin: 0.25rem 0 0 0 !important;
+            color: rgba(251, 250, 245, 0.85) !important;
+            font-size: 0.85rem !important;
+            margin: 0.2rem 0 0 0 !important;
         }
 
-        /* Toast Icon - Putih dan Lebih Kecil */
+        /* Toast Icon */
         .swal2-toast-custom .swal2-icon {
-            width: 2rem !important;
-            height: 2rem !important;
+            width: 1.75rem !important;
+            height: 1.75rem !important;
             margin: 0 0.75rem 0 0 !important;
             border-width: 2px !important;
-            border-color: rgba(255, 255, 255, 0.8) !important;
+            border-color: #F57E21 !important;
         }
 
         .swal2-toast-custom.swal2-popup .swal2-icon .swal2-icon-content {
-            color: #ffffff !important;
-            font-size: 1.5rem !important;
+            color: #F57E21 !important;
+            font-size: 1.25rem !important;
         }
 
         .swal2-toast-custom.swal2-popup.swal2-icon-success .swal2-success-ring {
-            border-color: rgba(255, 255, 255, 0.3) !important;
+            border-color: rgba(245, 126, 33, 0.35) !important;
         }
 
         .swal2-toast-custom.swal2-popup.swal2-icon-success .swal2-success [class^='swal2-success-line'] {
-            background-color: #ffffff !important;
+            background-color: #F57E21 !important;
         }
 
         .swal2-toast-custom.swal2-popup.swal2-icon-error .swal2-error [class^='swal2-x-mark-line'] {
-            background-color: #ffffff !important;
+            background-color: #F57E21 !important;
         }
 
-        /* Timer Progress Bar - Putih Semi-transparan */
+        /* Timer Progress Bar */
         .swal2-toast-custom .swal2-timer-progress-bar {
-            background: rgba(255, 255, 255, 0.5) !important;
+            background: #F57E21 !important;
         }
 
         /* Title styling (untuk Modal) */
         .swal2-title {
-            color: #1f2937 !important;
+            color: #1A2D4A !important;
             font-weight: 700 !important;
-            font-size: 1.5rem !important;
-            margin-bottom: 1rem !important;
-        }
-
-        .dark .swal2-title {
-            color: #f9fafb !important;
+            font-size: 1.4rem !important;
+            margin-bottom: 0.75rem !important;
         }
 
         /* HTML container & text (untuk Modal) */
         .swal2-html-container {
-            color: #4b5563 !important;
-            font-size: 1rem !important;
+            color: rgba(26, 45, 74, 0.78) !important;
+            font-size: 0.95rem !important;
             line-height: 1.6 !important;
             margin: 0 !important;
         }
 
         .swal2-popup:not(.swal2-toast-custom) .swal2-html-container {
-            margin: 1.25em 1.6em 0.3em !important;
+            margin: 1em 1.4em 0.3em !important;
         }
 
-        .dark .swal2-html-container {
-            color: #d1d5db !important;
-        }
-
-        /* Success icon (Modal) - Green */
+        /* Icon Colors (Modal) - Konsisten */
         .swal2-icon.swal2-success {
-            border-color: #10b981 !important;
+            border-color: #1A2D4A !important;
         }
 
         .swal2-icon.swal2-success [class^='swal2-success-line'] {
-            background-color: #10b981 !important;
+            background-color: #1A2D4A !important;
         }
 
         .swal2-icon.swal2-success .swal2-success-ring {
-            border-color: rgba(16, 185, 129, 0.3) !important;
+            border-color: rgba(26, 45, 74, 0.2) !important;
         }
 
-        /* Error icon (Modal) - Red */
         .swal2-icon.swal2-error {
-            border-color: #ef4444 !important;
+            border-color: #F57E21 !important;
         }
 
         .swal2-icon.swal2-error [class^='swal2-x-mark-line'] {
-            background-color: #ef4444 !important;
+            background-color: #F57E21 !important;
         }
 
-        /* Warning icon (Modal) - Amber */
-        .swal2-icon.swal2-warning {
-            border-color: #f59e0b !important;
-            color: #f59e0b !important;
+        .swal2-icon.swal2-warning,
+        .swal2-icon.swal2-info,
+        .swal2-icon.swal2-question {
+            border-color: #F57E21 !important;
+            color: #F57E21 !important;
         }
 
-        /* Info icon (Modal) - Blue */
-        .swal2-icon.swal2-info {
-            border-color: #3b82f6 !important;
-            color: #3b82f6 !important;
-        }
-
-        /* Confirm button - Indigo gradient */
+        /* Confirm button - Navy to Orange */
         .swal2-confirm {
-            background: linear-gradient(135deg, #6366f1, #4f46e5) !important;
-            color: white !important;
+            background: #1A2D4A !important;
+            color: #FBFAF5 !important;
             font-weight: 600 !important;
-            padding: 0.75rem 2rem !important;
-            border-radius: 12px !important;
+            padding: 0.7rem 1.75rem !important;
+            border-radius: 6px !important;
             border: none !important;
-            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4),
-                0 0 0 1px rgba(255, 255, 255, 0.2) inset !important;
-            transition: all 0.3s ease !important;
-            font-size: 1rem !important;
+            box-shadow: 4px 4px 10px rgba(26, 45, 74, 0.22), -2px -2px 6px rgba(255, 255, 255, 0.7) !important;
+            transition: all 0.2s ease !important;
+            font-size: 0.95rem !important;
         }
 
         .swal2-confirm:hover {
-            background: linear-gradient(135deg, #4f46e5, #4338ca) !important;
-            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5),
-                0 0 0 1px rgba(255, 255, 255, 0.3) inset !important;
-            transform: translateY(-2px);
+            background: #F57E21 !important;
+            color: #FBFAF5 !important;
+            transform: translateY(-1px);
         }
 
-        /* Cancel button - Gray */
+        /* Cancel button */
         .swal2-cancel {
-            background: rgba(229, 231, 235, 0.8) !important;
-            color: #374151 !important;
+            background: #FBFAF5 !important;
+            color: #1A2D4A !important;
             font-weight: 600 !important;
-            padding: 0.75rem 2rem !important;
-            border-radius: 12px !important;
-            border: 1px solid rgba(209, 213, 219, 0.8) !important;
-            backdrop-filter: blur(10px);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1),
-                0 0 0 1px rgba(255, 255, 255, 0.2) inset !important;
-            transition: all 0.3s ease !important;
-            font-size: 1rem !important;
+            padding: 0.7rem 1.75rem !important;
+            border-radius: 6px !important;
+            border: 1px solid rgba(26, 45, 74, 0.16) !important;
+            box-shadow: 3px 3px 8px rgba(26, 45, 74, 0.08), -3px -3px 8px rgba(255, 255, 255, 0.9) !important;
+            transition: all 0.2s ease !important;
+            font-size: 0.95rem !important;
         }
 
         .swal2-cancel:hover {
-            background: rgba(209, 213, 219, 0.9) !important;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15),
-                0 0 0 1px rgba(255, 255, 255, 0.3) inset !important;
-            transform: translateY(-2px);
-        }
-
-        .dark .swal2-cancel {
-            background: rgba(55, 65, 81, 0.8) !important;
-            color: #f9fafb !important;
-            border: 1px solid rgba(75, 85, 99, 0.8) !important;
+            border-color: #F57E21 !important;
+            color: #F57E21 !important;
+            transform: translateY(-1px);
         }
 
         /* Deny button */
@@ -597,34 +883,27 @@
 
         /* Timer progress bar (untuk Modal) */
         .swal2-timer-progress-bar {
-            background: linear-gradient(90deg, #6366f1, #8b5cf6) !important;
+            background: linear-gradient(90deg, #1A2D4A, #F57E21) !important;
             height: 4px !important;
         }
 
         /* Input fields */
         .swal2-input,
         .swal2-textarea {
-            border: 2px solid rgba(209, 213, 219, 0.5) !important;
-            border-radius: 12px !important;
+            border: 1px solid rgba(26, 45, 74, 0.2) !important;
+            border-radius: 6px !important;
             padding: 0.75rem 1rem !important;
-            font-size: 1rem !important;
-            transition: all 0.3s ease !important;
-            background: rgba(255, 255, 255, 0.8) !important;
-            backdrop-filter: blur(10px);
+            font-size: 0.95rem !important;
+            transition: all 0.2s ease !important;
+            background: #FBFAF5 !important;
+            color: #1A2D4A !important;
         }
 
         .swal2-input:focus,
         .swal2-textarea:focus {
-            border-color: #6366f1 !important;
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1) !important;
+            border-color: #F57E21 !important;
+            box-shadow: 0 0 0 3px rgba(245, 126, 33, 0.18) !important;
             outline: none !important;
-        }
-
-        .dark .swal2-input,
-        .dark .swal2-textarea {
-            background: rgba(31, 41, 55, 0.8) !important;
-            color: #f9fafb !important;
-            border-color: rgba(75, 85, 99, 0.5) !important;
         }
 
         .swal2-container.swal2-center {
@@ -686,31 +965,39 @@
 @endphp
 
 <body>
-    {{-- Sidenav (Resizable) --}}
+    {{-- Mobile Backdrop --}}
+    <div id="sidenav-backdrop" class="fixed inset-0 z-[1030] bg-[#1A2D4A]/40 backdrop-blur-xs hidden md:hidden"></div>
+
+    {{-- Sidenav (Resizable & Scrollable) --}}
     <nav id="sidenav-8"
-        class="fixed left-0 top-0 z-[1035] h-full min-h-[100vh] -translate-x-full overflow-hidden bg-white shadow-[0_4px_12px_0_rgba(0,0,0,0.07),_0_2px_4px_rgba(0,0,0,0.05)] data-[te-sidenav-hidden='false']:translate-x-0 dark:bg-zinc-800 invisible md:visible"
+        class="fixed left-0 top-0 z-[1035] h-full min-h-[100vh] flex flex-col -translate-x-full md:translate-x-0 overflow-y-auto overflow-x-hidden bg-[#FBFAF5] border-r border-[#1A2D4A]/10"
         data-te-sidenav-init data-te-sidenav-hidden="false" data-te-sidenav-position="fixed" data-te-sidenav-mode="side"
         data-te-sidenav-accordion="true">
 
-        <a class="mb-3 flex flex-col items-center justify-center border-b-2 border-solid border-gray-100 py-5 outline-none"
-            href="{{ route('admin.dashboard') }}" data-te-ripple-init data-te-ripple-color="primary">
-            <div class="flex items-center justify-center space-x-3 mb-2">
-                <img src="{{ asset('assets/logo/logo-piciu.png') }}" class="h-8" alt="pcu" loading="lazy" />
-            </div>
-            <span class="text-center font-bold text-gray-800 dark:text-white">Laboratorium Informatika</span>
-        </a>
+        <div class="flex items-center justify-between border-b border-[#1A2D4A]/10 px-4 py-4">
+            <a class="flex flex-1 flex-col items-center justify-center outline-none"
+                href="{{ route('admin.dashboard') }}" data-te-ripple-init data-te-ripple-color="primary">
+                <div class="flex items-center justify-center space-x-3 mb-1.5">
+                    <img src="{{ asset('assets/logo/logo-piciu.png') }}" class="h-8" alt="pcu" loading="lazy" />
+                </div>
+                <span class="text-center text-sm font-bold text-[#1A2D4A] tracking-tight">Laboratorium Informatika</span>
+            </a>
+            <button id="sidenav-mobile-close" type="button" aria-label="Tutup menu"
+                class="md:hidden p-1.5 rounded-lg text-[#1A2D4A] hover:bg-[#1A2D4A]/10">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
 
-        <ul class="relative m-0 list-none px-[0.2rem] pb-12" data-te-sidenav-menu-ref>
+        <ul class="relative m-0 flex-1 list-none px-2 py-3 pb-6 space-y-1" data-te-sidenav-menu-ref>
             <li class="relative">
                 <a id="overview"
-                    class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
+                    class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none"
                     data-te-sidenav-link-ref href="{{ route('admin.dashboard') }}">
-                    <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                            <path
-                                d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z" />
-                            <path
-                                d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z" />
+                    <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                        <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5.25 9v10.5A1.5 1.5 0 006.75 21h10.5a1.5 1.5 0 001.5-1.5V9" />
                         </svg>
                     </span>
                     <span>Overview</span>
@@ -718,70 +1005,47 @@
             </li>
 
             {{-- Lab Management --}}
-            <li class="relative pt-4 nav-group">
-                <div class="nav-group-header flex items-center justify-between px-4 py-3 rounded-lg cursor-pointer"
+            <li class="relative pt-3 nav-group">
+                <div class="nav-group-header flex items-center justify-between px-3.5 py-2.5 rounded-lg cursor-pointer"
                     onclick="toggleNavGroup(this)">
-                    <span class="text-[0.65rem] font-bold uppercase text-gray-700 dark:text-gray-300">
-                        Lab Management</span>
-                    <svg class="nav-group-toggle expanded w-3 h-3 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd"
-                            d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                            clip-rule="evenodd" />
+                    <span class="text-[0.65rem] font-bold uppercase text-[#1A2D4A]/80">Lab Management</span>
+                    <svg class="nav-group-toggle expanded w-3.5 h-3.5 text-[#1A2D4A]/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                     </svg>
                 </div>
-                <div class="nav-group-content expanded">
-                    <a id="labs"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
+                <div class="nav-group-content expanded pt-1 space-y-0.5">
+                    <a id="labs" class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none"
                         href="{{ route('admin.labs') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M3 6a3 3 0 013-3h2.25a3 3 0 013 3v2.25a3 3 0 01-3 3H6a3 3 0 01-3-3V6zm9.75 0a3 3 0 013-3H18a3 3 0 013 3v2.25a3 3 0 01-3 3h-2.25a3 3 0 01-3-3V6zM3 15.75a3 3 0 013-3h2.25a3 3 0 013 3V18a3 3 0 01-3 3H6a3 3 0 01-3-3v-2.25zm9.75 0a3 3 0 013-3H18a3 3 0 013 3V18a3 3 0 01-3 3h-2.25a3 3 0 01-3-3v-2.25z"
-                                    clip-rule="evenodd" />
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.5h6.75v6.75H3.75V4.5zm9.75 0h6.75v6.75H13.5V4.5zM3.75 13.5h6.75v6.75H3.75V13.5zm9.75 0h6.75v6.75H13.5V13.5z" />
                             </svg>
                         </span>
                         <span>Laboratories</span>
                     </a>
-                    <a id="items"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
+                    <a id="items" class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none"
                         href="{{ route('admin.items') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                <path
-                                    d="M3.375 3C2.339 3 1.5 3.84 1.5 4.875v.75c0 1.036.84 1.875 1.875 1.875h17.25c1.035 0 1.875-.84 1.875-1.875v-.75C22.5 3.839 21.66 3 20.625 3H3.375z" />
-                                <path fill-rule="evenodd"
-                                    d="M3.087 9l.54 9.176A3 3 0 006.62 21h10.757a3 3 0 002.995-2.824L20.913 9H3.087zm6.163 3.75A.75.75 0 0110 12h4a.75.75 0 010 1.5h-4a.75.75 0 01-.75-.75z"
-                                    clip-rule="evenodd" />
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
                             </svg>
                         </span>
                         <span>Inventory</span>
                     </a>
-                    <a id="sets"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
+                    <a id="sets" class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none"
                         href="{{ route('admin.sets') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M7.502 6h7.128A3.375 3.375 0 0118 9.375v9.375a3 3 0 003-3V6.108c0-1.505-1.125-2.811-2.664-2.94a48.972 48.972 0 00-.673-.05A3 3 0 0015 1.5h-1.5a3 3 0 00-2.663 1.618c-.225.015-.45.032-.673.05C8.662 3.295 7.554 4.542 7.502 6zM13.5 3A1.5 1.5 0 0012 4.5h4.5A1.5 1.5 0 0015 3h-1.5z"
-                                    clip-rule="evenodd" />
-                                <path fill-rule="evenodd"
-                                    d="M3 9.375C3 8.339 3.84 7.5 4.875 7.5h9.75c1.036 0 1.875.84 1.875 1.875v11.25c0 1.035-.84 1.875-1.875 1.875h-9.75A1.875 1.875 0 013 20.625V9.375zm9.586 4.594a.75.75 0 00-1.172-.938l-2.476 3.096-.908-.907a.75.75 0 00-1.06 1.06l1.5 1.5a.75.75 0 001.116-.062l3-3.75z"
-                                    clip-rule="evenodd" />
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25" />
                             </svg>
                         </span>
                         <span>Sets</span>
                     </a>
-                    <a id="funding"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
+                    <a id="funding" class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none"
                         href="{{ route('admin.funding') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M12 7.5a2.25 2.25 0 100 4.5 2.25 2.25 0 000-4.5z" />
-                                <path fill-rule="evenodd"
-                                    d="M1.5 4.875C1.5 3.839 2.34 3 3.375 3h17.25c1.035 0 1.875.84 1.875 1.875v9.75c0 1.036-.84 1.875-1.875 1.875H3.375A1.875 1.875 0 011.5 14.625v-9.75zM8.25 9.75a3.75 3.75 0 117.5 0 3.75 3.75 0 01-7.5 0zM18.75 9a.75.75 0 00-.75.75v.008c0 .414.336.75.75.75h.008a.75.75 0 00.75-.75V9.75a.75.75 0 00-.75-.75h-.008zM4.5 9.75A.75.75 0 015.25 9h.008a.75.75 0 01.75.75v.008a.75.75 0 01-.75.75H5.25a.75.75 0 01-.75-.75V9.75z"
-                                    clip-rule="evenodd" />
-                                <path
-                                    d="M2.25 18a.75.75 0 000 1.5c5.4 0 10.63.722 15.6 2.075 1.19.324 2.4-.558 2.4-1.82V18.75a.75.75 0 00-.75-.75H2.25z" />
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
                             </svg>
                         </span>
                         <span>Funding</span>
@@ -790,86 +1054,71 @@
             </li>
 
             {{-- Lab Services --}}
-            <li class="relative pt-4 nav-group">
-                <div class="nav-group-header flex items-center justify-between px-4 py-3 rounded-lg cursor-pointer"
+            <li class="relative pt-3 nav-group">
+                <div class="nav-group-header flex items-center justify-between px-3.5 py-2.5 rounded-lg cursor-pointer"
                     onclick="toggleNavGroup(this)">
-                    <span class="text-[0.65rem] font-bold uppercase text-gray-700 dark:text-gray-300">
-                        Lab Services</span>
-                    <svg class="nav-group-toggle expanded w-3 h-3 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd"
-                            d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                            clip-rule="evenodd" />
+                    <span class="text-[0.65rem] font-bold uppercase text-[#1A2D4A]/80">Lab Services</span>
+                    <svg class="nav-group-toggle expanded w-3.5 h-3.5 text-[#1A2D4A]/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                     </svg>
                 </div>
-                <div class="nav-group-content expanded">
-                    <a id="lab-issues"
-                        class="flex cursor-pointer items-center justify-between truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
+                <div class="nav-group-content expanded pt-1 space-y-0.5">
+                    <a id="lab-issues" class="flex cursor-pointer items-center justify-between truncate px-4 py-2 text-[0.85rem] outline-none"
                         href="{{ route('admin.lab-issues.index') }}" data-te-sidenav-link-ref>
                         <span class="flex items-center truncate">
-                            <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                    <path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
+                            <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                                <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                                 </svg>
                             </span>
                             <span>Lab Issues</span>
                         </span>
                         @if (!empty($helpdeskBadges['open_issues']))
-                            <span class="ml-2 inline-flex items-center justify-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{{ $helpdeskBadges['open_issues'] }}</span>
+                            <span class="ml-2 inline-flex items-center justify-center rounded-md bg-[#F57E21]/15 px-2 py-0.5 text-[10px] font-bold text-[#F57E21]">{{ $helpdeskBadges['open_issues'] }}</span>
                         @endif
                     </a>
-                    <a id="suggestions"
-                        class="flex cursor-pointer items-center justify-between truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
+                    <a id="suggestions" class="flex cursor-pointer items-center justify-between truncate px-4 py-2 text-[0.85rem] outline-none"
                         href="{{ route('admin.suggestions.index') }}" data-te-sidenav-link-ref>
                         <span class="flex items-center truncate">
-                            <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M12 .75a8.25 8.25 0 00-4.135 15.39c.686.398 1.115 1.008 1.134 1.623a.75.75 0 00.577.706c.352.083.71.148 1.074.195.323.041.6-.218.6-.544v-4.661a6.714 6.714 0 01-.937-.171.75.75 0 11.374-1.453 5.261 5.261 0 002.626 0 .75.75 0 11.374 1.452 6.712 6.712 0 01-.937.172v4.66c0 .327.277.586.6.545.364-.047.722-.112 1.074-.195a.75.75 0 00.577-.706c.02-.615.448-1.225 1.134-1.623A8.25 8.25 0 0012 .75z" />
-                                    <path fill-rule="evenodd" d="M9.013 19.9a.75.75 0 01.877-.597 11.319 11.319 0 004.22 0 .75.75 0 11.28 1.473 12.819 12.819 0 01-4.78 0 .75.75 0 01-.597-.876zM9.754 22.344a.75.75 0 01.824-.668 13.682 13.682 0 002.844 0 .75.75 0 11.156 1.492 15.156 15.156 0 01-3.156 0 .75.75 0 01-.668-.824z" clip-rule="evenodd" />
+                            <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                                <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" />
                                 </svg>
                             </span>
                             <span>Suggestions</span>
                         </span>
                         @if (!empty($helpdeskBadges['submitted_suggestions']))
-                            <span class="ml-2 inline-flex items-center justify-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">{{ $helpdeskBadges['submitted_suggestions'] }}</span>
+                            <span class="ml-2 inline-flex items-center justify-center rounded-md bg-[#F57E21]/15 px-2 py-0.5 text-[10px] font-bold text-[#F57E21]">{{ $helpdeskBadges['submitted_suggestions'] }}</span>
                         @endif
                     </a>
-                    <a id="bookings"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
+                    <a id="bookings" class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none"
                         href="{{ route('admin.bookings') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                <path
-                                    d="M12.75 12.75a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM7.5 15.75a.75.75 0 100-1.5.75.75 0 000 1.5zM8.25 17.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM9.75 15.75a.75.75 0 100-1.5.75.75 0 000 1.5zM10.5 17.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM12 15.75a.75.75 0 100-1.5.75.75 0 000 1.5zM12.75 17.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM14.25 15.75a.75.75 0 100-1.5.75.75 0 000 1.5zM15 17.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM16.5 15.75a.75.75 0 100-1.5.75.75 0 000 1.5zM15 12.75a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM16.5 13.5a.75.75 0 100-1.5.75.75 0 000 1.5z" />
-                                <path fill-rule="evenodd"
-                                    d="M6.75 2.25A.75.75 0 017.5 3v1.5h9V3A.75.75 0 0118 3v1.5h.75a3 3 0 013 3v11.25a3 3 0 01-3 3H5.25a3 3 0 01-3-3V7.5a3 3 0 013-3H6V3a.75.75 0 01.75-.75zm13.5 9a1.5 1.5 0 00-1.5-1.5H5.25a1.5 1.5 0 00-1.5 1.5v7.5a1.5 1.5 0 001.5 1.5h13.5a1.5 1.5 0 001.5-1.5v-7.5z"
-                                    clip-rule="evenodd" />
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
                             </svg>
                         </span>
                         <span>Bookings</span>
                     </a>
-                    <a id="repairs"
-                        class="flex cursor-pointer items-center justify-between truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
+                    <a id="repairs" class="flex cursor-pointer items-center justify-between truncate px-4 py-2 text-[0.85rem] outline-none"
                         href="{{ route('admin.repairs') }}" data-te-sidenav-link-ref>
                         <span class="flex items-center truncate">
-                            <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                    <path fill-rule="evenodd"
-                                        d="M12 6.75a5.25 5.25 0 016.775-5.025.75.75 0 01.313 1.248l-3.32 3.319c.063.475.276.934.641 1.299.365.365.824.578 1.3.64l3.318-3.319a.75.75 0 011.248.313 5.25 5.25 0 01-5.472 6.756c-1.018-.086-1.87.1-2.309.634L7.344 21.3A3.298 3.298 0 112.7 16.657l8.684-7.151c.533-.44.72-1.291.634-2.309A5.342 5.342 0 0112 6.75zM4.117 19.125a.75.75 0 01.75-.75h.008a.75.75 0 01.75.75v.008a.75.75 0 01-.75.75h-.008a.75.75 0 01-.75-.75v-.008z"
-                                        clip-rule="evenodd" />
+                            <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                                <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085" />
                                 </svg>
                             </span>
                             <span>Repairs</span>
                         </span>
                         @if (!empty($helpdeskBadges['pending_repairs']))
-                            <span class="ml-2 inline-flex items-center justify-center rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-800">{{ $helpdeskBadges['pending_repairs'] }}</span>
+                            <span class="ml-2 inline-flex items-center justify-center rounded-md bg-[#F57E21]/15 px-2 py-0.5 text-[10px] font-bold text-[#F57E21]">{{ $helpdeskBadges['pending_repairs'] }}</span>
                         @endif
                     </a>
-                    <a id="repository"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
+                    <a id="repository" class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none"
                         href="{{ route('admin.repository') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M19.906 9c.382 0 .749.057 1.094.162V9a3 3 0 00-3-3h-3.879a.75.75 0 01-.53-.22L11.47 3.66A2.25 2.25 0 009.879 3H6a3 3 0 00-3 3v3.162A3.756 3.756 0 014.094 9h15.812zM4.094 10.5a2.25 2.25 0 00-2.227 2.568l.857 6A2.25 2.25 0 004.951 21H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-2.227-2.568H4.094z" />
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
                             </svg>
                         </span>
                         <span>Repository</span>
@@ -878,31 +1127,28 @@
             </li>
 
             {{-- Academics --}}
-            <li class="relative pt-4 nav-group">
-                <div class="nav-group-header flex items-center justify-between px-4 py-3 rounded-lg cursor-pointer"
+            <li class="relative pt-3 nav-group">
+                <div class="nav-group-header flex items-center justify-between px-3.5 py-2.5 rounded-lg cursor-pointer"
                     onclick="toggleNavGroup(this)">
-                    <span class="text-[0.65rem] font-bold uppercase text-gray-700 dark:text-gray-300">Academics</span>
-                    <svg class="nav-group-toggle expanded w-3 h-3 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd"
-                            d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                            clip-rule="evenodd" />
+                    <span class="text-[0.65rem] font-bold uppercase text-[#1A2D4A]/80">Academics</span>
+                    <svg class="nav-group-toggle expanded w-3.5 h-3.5 text-[#1A2D4A]/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                     </svg>
                 </div>
-                <div class="nav-group-content expanded">
-                    {{-- Periode Aktif Academics --}}
+                <div class="nav-group-content expanded pt-1 space-y-0.5">
                     @if (isset($globalPeriods))
-                        <div class="px-4 pt-2.5 pb-2">
-                            <label for="global-period-selector" class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">
+                        <div class="px-2 pt-1.5 pb-2">
+                            <label for="global-period-selector" class="block text-[10px] font-bold uppercase tracking-wider text-[#1A2D4A]/55 mb-1">
                                 Periode Aktif
                             </label>
                             <form id="global-period-form" method="POST" action="">
                                 @csrf
                                 <select id="global-period-selector"
                                     onchange="handleGlobalPeriodChange(this)"
-                                    class="w-full text-xs font-semibold rounded-lg border border-indigo-200 bg-indigo-50/60 text-indigo-800 py-1.5 px-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 cursor-pointer dark:bg-zinc-700 dark:text-white dark:border-zinc-600">
+                                    class="w-full text-xs font-semibold rounded-lg border border-[#1A2D4A]/20 bg-[#FBFAF5] text-[#1A2D4A] py-1.5 px-2.5 focus:ring-2 focus:ring-[#F57E21] focus:border-[#F57E21] cursor-pointer">
                                     @foreach ($globalPeriods as $gp)
                                         <option value="{{ $gp->id }}" {{ $globalActivePeriod && $globalActivePeriod->id === $gp->id ? 'selected' : '' }}>
-                                            {{ $gp->name }}{{ $gp->active ? ' ✓' : '' }}
+                                            {{ $gp->name }}{{ $gp->active ? ' (Aktif)' : '' }}
                                         </option>
                                     @endforeach
                                     <option value="__create__">+ Buat Periode Baru...</option>
@@ -926,34 +1172,42 @@
                         </script>
                     @endif
                     <a id="schedule-main"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('schedule.*') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
+                        class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none {{ request()->routeIs('schedule.*') ? 'active' : '' }}"
                         href="{{ route('schedule.index') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 {{ request()->routeIs('schedule.*') ? '[&>svg]:text-indigo-600 dark:[&>svg]:text-indigo-400' : '[&>svg]:text-gray-400 dark:[&>svg]:text-gray-300' }}">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                            </svg>
                         </span>
                         <span>Main Schedule</span>
                     </a>
                     <a id="schedule-versions"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('versions.*') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
+                        class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none {{ request()->routeIs('versions.*') ? 'active' : '' }}"
                         href="{{ route('versions.index') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 {{ request()->routeIs('versions.*') ? '[&>svg]:text-indigo-600 dark:[&>svg]:text-indigo-400' : '[&>svg]:text-gray-400 dark:[&>svg]:text-gray-300' }}">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
                         </span>
                         <span>Draft Jadwal</span>
                     </a>
                     <a id="schedule-classes"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('import.*') || request()->routeIs('config.*') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
+                        class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none {{ request()->routeIs('import.*') || request()->routeIs('config.*') ? 'active' : '' }}"
                         href="{{ route('import.index') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 {{ request()->routeIs('import.*') || request()->routeIs('config.*') ? '[&>svg]:text-indigo-600 dark:[&>svg]:text-indigo-400' : '[&>svg]:text-gray-400 dark:[&>svg]:text-gray-300' }}">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                            </svg>
                         </span>
                         <span>Manage Course</span>
                     </a>
                     <a id="schedule-settings"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('settings.*') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
+                        class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none {{ request()->routeIs('settings.*') ? 'active' : '' }}"
                         href="{{ route('settings.index') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 {{ request()->routeIs('settings.*') ? '[&>svg]:text-indigo-600 dark:[&>svg]:text-indigo-400' : '[&>svg]:text-gray-400 dark:[&>svg]:text-gray-300' }}">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+                            </svg>
                         </span>
                         <span>Pengaturan Periode</span>
                     </a>
@@ -961,37 +1215,31 @@
             </li>
 
             {{-- Report and Statistic --}}
-            <li class="relative pt-4 nav-group">
-                <div class="nav-group-header flex items-center justify-between px-4 py-3 rounded-lg cursor-pointer"
+            <li class="relative pt-3 nav-group">
+                <div class="nav-group-header flex items-center justify-between px-3.5 py-2.5 rounded-lg cursor-pointer"
                     onclick="toggleNavGroup(this)">
-                    <span class="text-[0.65rem] font-bold uppercase text-gray-700 dark:text-gray-300">Report &amp;
-                        Statistic</span>
-                    <svg class="nav-group-toggle expanded w-3 h-3 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd"
-                            d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                            clip-rule="evenodd" />
+                    <span class="text-[0.65rem] font-bold uppercase text-[#1A2D4A]/80">Report &amp; Statistic</span>
+                    <svg class="nav-group-toggle expanded w-3.5 h-3.5 text-[#1A2D4A]/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                     </svg>
                 </div>
-                <div class="nav-group-content expanded">
+                <div class="nav-group-content expanded pt-1 space-y-0.5">
                     <a id="historylabs"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('admin.historylabs') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
+                        class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none {{ request()->routeIs('admin.historylabs') ? 'active' : '' }}"
                         href="{{ route('admin.historylabs') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300 {{ request()->routeIs('admin.historylabs') ? '[&>svg]:text-indigo-600 dark:[&>svg]:text-indigo-400' : '' }}">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                <path
-                                    d="M18.375 2.25c-1.035 0-1.875.84-1.875 1.875v15.75c0 1.035.84 1.875 1.875 1.875h.75c1.035 0 1.875-.84 1.875-1.875V4.125c0-1.036-.84-1.875-1.875-1.875h-.75zM9.75 8.625c0-1.036.84-1.875 1.875-1.875h.75c1.036 0 1.875.84 1.875 1.875v11.25c0 1.035-.84 1.875-1.875 1.875h-.75a1.875 1.875 0 01-1.875-1.875V8.625zM3 13.125c0-1.036.84-1.875 1.875-1.875h.75c1.036 0 1.875.84 1.875 1.875v6.75c0 1.035-.84 1.875-1.875 1.875h-.75A1.875 1.875 0 013 19.875v-6.75z" />
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
                             </svg>
                         </span>
                         <span>Labs Booking History</span>
                     </a>
                     <a id="report_bookings"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('admin.historyinventaris') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
+                        class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none {{ request()->routeIs('admin.historyinventaris') ? 'active' : '' }}"
                         href="{{ route('admin.historyinventaris') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300 {{ request()->routeIs('admin.historyinventaris') ? '[&>svg]:text-indigo-600 dark:[&>svg]:text-indigo-400' : '' }}">
-                            <svg class="w-[50px] h-[50px] fill-[#8e8e8e] {{ request()->routeIs('admin.historyinventaris') ? 'fill-indigo-600 dark:fill-indigo-400' : '' }}" viewBox="0 0 576 512"
-                                xmlns="http://www.w3.org/2000/svg">
-                                <path
-                                    d="M264.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 149.8C37.4 145.8 32 137.3 32 128s5.4-17.9 13.9-21.8L264.5 5.2zM476.9 209.6l53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 277.8C37.4 273.8 32 265.3 32 256s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0l152-70.2zm-152 198.2l152-70.2 53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 405.8C37.4 401.8 32 393.3 32 384s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0z" />
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                             </svg>
                         </span>
                         <span>Item Booking History</span>
@@ -1000,40 +1248,29 @@
             </li>
 
             {{-- Access Controls --}}
-            <li class="relative pt-4 nav-group">
-                <div class="nav-group-header flex items-center justify-between px-4 py-3 rounded-lg cursor-pointer"
+            <li class="relative pt-3 nav-group">
+                <div class="nav-group-header flex items-center justify-between px-3.5 py-2.5 rounded-lg cursor-pointer"
                     onclick="toggleNavGroup(this)">
-                    <span class="text-[0.65rem] font-bold uppercase text-gray-700 dark:text-gray-300">Access
-                        Controls</span>
-                    <svg class="nav-group-toggle expanded w-3 h-3 text-gray-600" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd"
-                            d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                            clip-rule="evenodd" />
+                    <span class="text-[0.65rem] font-bold uppercase text-[#1A2D4A]/80">Access Controls</span>
+                    <svg class="nav-group-toggle expanded w-3.5 h-3.5 text-[#1A2D4A]/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                     </svg>
                 </div>
-                <div class="nav-group-content expanded">
-                    <a id="roles"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
+                <div class="nav-group-content expanded pt-1 space-y-0.5">
+                    <a id="roles" class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none"
                         href="{{ route('admin.roles') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M8.25 6.75a3.75 3.75 0 117.5 0 3.75 3.75 0 01-7.5 0zM15.75 9.75a3 3 0 116 0 3 3 0 01-6 0zM2.25 9.75a3 3 0 116 0 3 3 0 01-6 0zM6.31 15.117A6.745 6.745 0 0112 12a6.745 6.745 0 016.709 7.498.75.75 0 01-.372.568A12.696 12.696 0 0112 21.75c-2.305 0-4.47-.612-6.337-1.684a.75.75 0 01-.372-.568 6.787 6.787 0 011.019-4.38z"
-                                    clip-rule="evenodd" />
-                                <path
-                                    d="M5.082 14.254a8.287 8.287 0 00-1.308 5.135 9.687 9.687 0 01-1.764-.44l-.115-.04a.563.563 0 01-.373-.487l-.01-.121a3.75 3.75 0 013.57-4.047zM20.226 19.389a8.287 8.287 0 00-1.308-5.135 3.75 3.75 0 013.57 4.047l-.01.121a.563.563 0 01-.373.486l-.115.04c-.567.2-1.156.349-1.764.441z" />
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
                             </svg>
                         </span>
                         <span>Manage Roles</span>
                     </a>
-                    <a id="permissions"
-                        class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
+                    <a id="permissions" class="flex cursor-pointer items-center truncate px-4 py-2 text-[0.85rem] outline-none"
                         href="{{ route('admin.permissions') }}" data-te-sidenav-link-ref>
-                        <span class="mr-4 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08zm3.094 8.016a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z"
-                                    clip-rule="evenodd" />
+                        <span class="mr-3 shrink-0 [&>svg]:h-4 [&>svg]:w-4">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
                             </svg>
                         </span>
                         <span>Manage Access</span>
@@ -1042,235 +1279,35 @@
             </li>
         </ul>
 
+        {{-- Logout --}}
+        <div class="mt-auto border-t border-[#1A2D4A]/10 p-3">
+            <a id="admin-logout-link" href="{{ route('user.logout') }}"
+                class="flex items-center gap-3 px-3.5 py-2.5 rounded-[6px] text-[0.85rem] font-semibold text-[#1A2D4A] hover:bg-[#F57E21] hover:text-[#FBFAF5] transition-colors">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                </svg>
+                <span id="admin-logout-text">Logout</span>
+            </a>
+        </div>
+
         {{-- Resizer Handle --}}
         <div id="sidenav-resizer" title="Drag to resize sidebar"></div>
     </nav>
 
-    {{-- Navbar Mobile --}}
-    <nav
-        class="flex-no-wrap relative flex w-full items-center justify-between bg-[#FBFBFB] py-2 shadow-md shadow-black/5 dark:bg-neutral-600 dark:shadow-black/10 lg:flex-wrap lg:justify-start lg:py-4 block md:hidden">
-        <div class="flex w-full flex-wrap items-center justify-between px-3">
-            <button
-                class="block border-0 bg-transparent px-2 text-neutral-500 hover:no-underline hover:shadow-none focus:no-underline focus:shadow-none focus:outline-none focus:ring-0 dark:text-neutral-200 sm:hidden"
-                type="button" data-te-collapse-init data-te-target="#navbarSupportedContent12"
-                aria-controls="navbarSupportedContent12" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="[&>svg]:w-7">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-7 w-7">
-                        <path fill-rule="evenodd"
-                            d="M3 6.75A.75.75 0 013.75 6h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 6.75zM3 12a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75A.75.75 0 013 12zm0 5.25a.75.75 0 01.75-.75h16.5a.75.75 0 010 1.5H3.75a.75.75 0 01-.75-.75z"
-                            clip-rule="evenodd" />
-                    </svg>
-                </span>
-            </button>
-
-            <div class="!visible hidden flex-grow basis-[100%] items-center sm:!flex sm:basis-auto"
-                id="navbarSupportedContent12" data-te-collapse-item>
-                <ul class="list-style-none mr-auto flex flex-col pl-0 sm:flex-row" data-te-navbar-nav-ref>
-                    <li class="my-4 pl-2 sm:my-0 sm:pl-0 sm:pr-1" data-te-nav-item-ref>
-                        <a class="text-neutral-500 transition duration-200 hover:text-neutral-700 hover:ease-in-out focus:text-neutral-700 disabled:text-black/30 motion-reduce:transition-none dark:text-neutral-200 dark:hover:text-neutral-300 dark:focus:text-neutral-300 sm:px-2 [&.active]:text-black/90 dark:[&.active]:text-zinc-400"
-                            href="{{ route('admin.dashboard') }}" data-te-nav-link-ref>Overview</a>
-                    </li>
-                    <li class="relative pt-4">
-                        <span
-                            class="px-6 py-4 text-[0.6rem] font-bold uppercase text-gray-600 dark:text-gray-400">Dashboards</span>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
-                            href="{{ route('admin.labs') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg class="w-[50px] h-[50px] fill-[#8e8e8e]" viewBox="0 0 576 512"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path
-                                        d="M264.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 149.8C37.4 145.8 32 137.3 32 128s5.4-17.9 13.9-21.8L264.5 5.2zM476.9 209.6l53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 277.8C37.4 273.8 32 265.3 32 256s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0l152-70.2zm-152 198.2l152-70.2 53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 405.8C37.4 401.8 32 393.3 32 384s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0z">
-                                    </path>
-                                </svg>
-                            </span>
-                            <span>Laboratories</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
-                            href="{{ route('admin.items') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg class="w-[50px] h-[50px] fill-[#8e8e8e]" viewBox="0 0 576 512"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path
-                                        d="M264.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 149.8C37.4 145.8 32 137.3 32 128s5.4-17.9 13.9-21.8L264.5 5.2zM476.9 209.6l53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 277.8C37.4 273.8 32 265.3 32 256s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0l152-70.2zm-152 198.2l152-70.2 53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 405.8C37.4 401.8 32 393.3 32 384s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0z">
-                                    </path>
-                                </svg>
-                            </span>
-                            <span>Inventaris</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
-                            href="{{ route('admin.sets') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg class="w-[50px] h-[50px] fill-[#8e8e8e]" viewBox="0 0 576 512"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path
-                                        d="M264.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 149.8C37.4 145.8 32 137.3 32 128s5.4-17.9 13.9-21.8L264.5 5.2zM476.9 209.6l53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 277.8C37.4 273.8 32 265.3 32 256s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0l152-70.2zm-152 198.2l152-70.2 53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 405.8C37.4 401.8 32 393.3 32 384s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0z">
-                                    </path>
-                                </svg>
-                            </span>
-                            <span>Sets</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
-                            href="{{ route('admin.repository') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M19.906 9c.382 0 .749.057 1.094.162V9a3 3 0 00-3-3h-3.879a.75.75 0 01-.53-.22L11.47 3.66A2.25 2.25 0 009.879 3H6a3 3 0 00-3 3v3.162A3.756 3.756 0 014.094 9h15.812zM4.094 10.5a2.25 2.25 0 00-2.227 2.568l.857 6A2.25 2.25 0 004.951 21H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-2.227-2.568H4.094z" />
-                                </svg>
-                            </span>
-                            <span>Repository</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
-                            href="{{ route('admin.repairs') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg class="w-[50px] h-[50px] fill-[#8e8e8e]" viewBox="0 0 576 512"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path
-                                        d="M264.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 149.8C37.4 145.8 32 137.3 32 128s5.4-17.9 13.9-21.8L264.5 5.2zM476.9 209.6l53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 277.8C37.4 273.8 32 265.3 32 256s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0l152-70.2zm-152 198.2l152-70.2 53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 405.8C37.4 401.8 32 393.3 32 384s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0z">
-                                    </path>
-                                </svg>
-                            </span>
-                            <span>Repairs</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
-                            href="{{ route('admin.lab-issues.index') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                    <path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003zM12 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75zm0 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
-                                </svg>
-                            </span>
-                            <span>Lab Issues</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
-                            href="{{ route('admin.suggestions.index') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M12 .75a8.25 8.25 0 00-4.135 15.39c.686.398 1.115 1.008 1.134 1.623a.75.75 0 00.577.706c.352.083.71.148 1.074.195.323.041.6-.218.6-.544v-4.661a6.714 6.714 0 01-.937-.171.75.75 0 11.374-1.453 5.261 5.261 0 002.626 0 .75.75 0 11.374 1.452 6.712 6.712 0 01-.937.172v4.66c0 .327.277.586.6.545.364-.047.722-.112 1.074-.195a.75.75 0 00.577-.706c.02-.615.448-1.225 1.134-1.623A8.25 8.25 0 0012 .75z" />
-                                </svg>
-                            </span>
-                            <span>Suggestions</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
-                            href="{{ route('admin.bookings') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg class="w-[50px] h-[50px] fill-[#8e8e8e]" viewBox="0 0 576 512"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path
-                                        d="M264.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 149.8C37.4 145.8 32 137.3 32 128s5.4-17.9 13.9-21.8L264.5 5.2zM476.9 209.6l53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 277.8C37.4 273.8 32 265.3 32 256s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0l152-70.2zm-152 198.2l152-70.2 53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 405.8C37.4 401.8 32 393.3 32 384s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0z">
-                                    </path>
-                                </svg>
-                            </span>
-                            <span>Bookings</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
-                            href="{{ route('admin.funding') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M12 7.5a2.25 2.25 0 100 4.5 2.25 2.25 0 000-4.5z" />
-                                    <path fill-rule="evenodd"
-                                        d="M1.5 4.875C1.5 3.839 2.34 3 3.375 3h17.25c1.035 0 1.875.84 1.875 1.875v9.75c0 1.036-.84 1.875-1.875 1.875H3.375A1.875 1.875 0 011.5 14.625v-9.75zM8.25 9.75a3.75 3.75 0 117.5 0 3.75 3.75 0 01-7.5 0zM18.75 9a.75.75 0 00-.75.75v.008c0 .414.336.75.75.75h.008a.75.75 0 00.75-.75V9.75a.75.75 0 00-.75-.75h-.008zM4.5 9.75A.75.75 0 015.25 9h.008a.75.75 0 01.75.75v.008a.75.75 0 01-.75.75H5.25a.75.75 0 01-.75-.75V9.75z"
-                                        clip-rule="evenodd" />
-                                    <path
-                                        d="M2.25 18a.75.75 0 000 1.5c5.4 0 10.63.722 15.6 2.075 1.19.324 2.4-.558 2.4-1.82V18.75a.75.75 0 00-.75-.75H2.25z" />
-                                </svg>
-                            </span>
-                            <span>Funding</span>
-                        </a>
-                    </li>
-                    <li class="relative pt-4">
-                        <span
-                            class="px-6 py-4 text-[0.6rem] font-bold uppercase text-gray-600 dark:text-gray-400">Access
-                            Controls</span>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
-                            href="{{ route('admin.roles') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg class="w-[50px] h-[50px] fill-[#8e8e8e]" viewBox="0 0 576 512"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path
-                                        d="M264.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 149.8C37.4 145.8 32 137.3 32 128s5.4-17.9 13.9-21.8L264.5 5.2zM476.9 209.6l53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 277.8C37.4 273.8 32 265.3 32 256s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0l152-70.2zm-152 198.2l152-70.2 53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 405.8C37.4 401.8 32 393.3 32 384s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0z">
-                                    </path>
-                                </svg>
-                            </span>
-                            <span>Manage Roles</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10"
-                            href="{{ route('admin.permissions') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300">
-                                <svg class="w-[50px] h-[50px] fill-[#8e8e8e]" viewBox="0 0 576 512"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path
-                                        d="M264.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 149.8C37.4 145.8 32 137.3 32 128s5.4-17.9 13.9-21.8L264.5 5.2zM476.9 209.6l53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 277.8C37.4 273.8 32 265.3 32 256s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0l152-70.2zm-152 198.2l152-70.2 53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 405.8C37.4 401.8 32 393.3 32 384s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0z">
-                                    </path>
-                                </svg>
-                            </span>
-                            <span>Manage Access</span>
-                        </a>
-                    </li>
-                    <li class="relative pt-4">
-                        <span
-                            class="px-6 py-4 text-[0.6rem] font-bold uppercase text-gray-600 dark:text-gray-400">Academics</span>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit dark:text-gray-300"
-                            href="{{ route('schedule.index') }}" data-te-sidenav-link-ref>
-                            <span>Main Schedule</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit dark:text-gray-300"
-                            href="{{ route('versions.index') }}" data-te-sidenav-link-ref>
-                            <span>Draft Jadwal</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit dark:text-gray-300"
-                            href="{{ route('import.index') }}" data-te-sidenav-link-ref>
-                            <span>Manage Course</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit dark:text-gray-300"
-                            href="{{ route('settings.index') }}" data-te-sidenav-link-ref>
-                            <span>Pengaturan Periode</span>
-                        </a>
-                    </li>
-                    <li class="relative pt-4">
-                        <span
-                            class="px-6 py-4 text-[0.6rem] font-bold uppercase text-gray-600 dark:text-gray-400">Reports
-                            and Statistics</span>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('admin.historylabs') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
-                            href="{{ route('admin.historylabs') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300 {{ request()->routeIs('admin.historylabs') ? '[&>svg]:text-indigo-600 dark:[&>svg]:text-indigo-400' : '' }}">
-                                <svg class="w-[50px] h-[50px] fill-[#8e8e8e]" viewBox="0 0 576 512"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path
-                                        d="M264.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 149.8C37.4 145.8 32 137.3 32 128s5.4-17.9 13.9-21.8L264.5 5.2zM476.9 209.6l53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 277.8C37.4 273.8 32 265.3 32 256s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0l152-70.2zm-152 198.2l152-70.2 53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 405.8C37.4 401.8 32 393.3 32 384s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0z">
-                                    </path>
-                                </svg>
-                            </span>
-                            <span>Labs Booking History</span>
-                        </a>
-                        <a class="flex cursor-pointer items-center truncate rounded-[5px] px-6 py-[0.45rem] text-[0.85rem] text-gray-600 outline-none transition duration-300 ease-linear hover:bg-slate-50 hover:text-inherit hover:outline-none focus:bg-slate-50 focus:text-inherit focus:outline-none active:bg-slate-50 active:text-inherit active:outline-none data-[te-sidenav-state-active]:text-inherit data-[te-sidenav-state-focus]:outline-none motion-reduce:transition-none dark:text-gray-300 dark:hover:bg-white/10 dark:focus:bg-white/10 dark:active:bg-white/10 {{ request()->routeIs('admin.historyinventaris') ? 'bg-indigo-50 text-indigo-600 font-semibold dark:bg-white/15' : '' }}"
-                            href="{{ route('admin.historyinventaris') }}" data-te-sidenav-link-ref>
-                            <span
-                                class="mr-4 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:text-gray-400 dark:[&>svg]:text-gray-300 {{ request()->routeIs('admin.historyinventaris') ? '[&>svg]:text-indigo-600 dark:[&>svg]:text-indigo-400' : '' }}">
-                                <svg class="w-[50px] h-[50px] fill-[#8e8e8e] {{ request()->routeIs('admin.historyinventaris') ? 'fill-indigo-600 dark:fill-indigo-400' : '' }}" viewBox="0 0 576 512"
-                                    xmlns="http://www.w3.org/2000/svg">
-                                    <path
-                                        d="M264.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 149.8C37.4 145.8 32 137.3 32 128s5.4-17.9 13.9-21.8L264.5 5.2zM476.9 209.6l53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 277.8C37.4 273.8 32 265.3 32 256s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0l152-70.2zm-152 198.2l152-70.2 53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 405.8C37.4 401.8 32 393.3 32 384s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0z">
-                                    </path>
-                                </svg>
-                            </span>
-                            <span>Item Booking History</span>
-                        </a>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </nav>
-
+    {{-- Mobile Top Bar --}}
+    <header class="flex md:hidden items-center justify-between px-4 py-3 bg-[#FBFAF5] border-b border-[#1A2D4A]/10 sticky top-0 z-[1020]">
+        <button id="sidenav-mobile-toggle" type="button" aria-label="Buka menu"
+            class="p-2 rounded-lg text-[#1A2D4A] hover:bg-[#1A2D4A]/10 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+        </button>
+        <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 font-bold text-sm text-[#1A2D4A]">
+            <img src="{{ asset('assets/logo/logo-piciu.png') }}" class="h-6" alt="pcu" />
+            <span>Laboratorium Informatika</span>
+        </a>
+        <div class="w-10"></div>
+    </header>
 
     {{-- Konten Utama --}}
     <div id="main-content" class="px-3 md:px-8 py-2 md:py-3">
@@ -1284,11 +1321,11 @@
         <div class="fixed inset-0 bg-gray-900 bg-opacity-75 z-[2000]"></div>
         <div id="layout-modal-overlay" class="fixed inset-0 flex items-center justify-center p-4 z-[2001]">
             <div id="layout-modal-area"
-                class="relative bg-white rounded-lg shadow-xl w-full max-w-3xl flex flex-col max-h-[90vh]">
-                <div class="flex justify-between items-center p-4 border-b border-gray-200 rounded-t">
-                    <h3 id="layout-modal-title" class="text-xl font-semibold text-gray-900"></h3>
+                class="relative bg-[#FBFAF5] rounded-xl border border-[#1A2D4A]/10 shadow-xl w-full max-w-3xl flex flex-col max-h-[90vh]">
+                <div class="flex justify-between items-center p-4 border-b border-[#1A2D4A]/10 rounded-t-xl">
+                    <h3 id="layout-modal-title" class="text-xl font-semibold text-[#1A2D4A]"></h3>
                     <button id="layout-modal-close-button" type="button"
-                        class="text-gray-400 bg-transparent hover:bg-gray-200 hover:text-gray-900 rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center">
+                        class="text-[#1A2D4A]/60 bg-transparent hover:bg-[#1A2D4A]/10 hover:text-[#1A2D4A] rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center">
                         <svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none"
                             viewBox="0 0 14 14">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
@@ -1299,9 +1336,9 @@
                 </div>
                 <div id="layout-modal-body" class="p-6 space-y-6 overflow-y-auto">
                 </div>
-                <div class="flex items-center justify-end p-4 space-x-2 border-t border-gray-200 rounded-b">
+                <div class="flex items-center justify-end p-4 space-x-2 border-t border-[#1A2D4A]/10 rounded-b-xl">
                     <button id="layout-modal-footer-close-button" type="button"
-                        class="text-white bg-indigo-600 hover:bg-indigo-700 focus:ring-4 focus:outline-none focus:ring-indigo-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">
+                        class="neu-btn-primary font-medium text-sm px-5 py-2.5 text-center">
                         Tutup
                     </button>
                 </div>
@@ -1487,6 +1524,44 @@
                     toggle.classList.add('expanded');
                 }
             };
+
+            // Mobile Sidenav Drawer Toggle
+            const mobileToggle = document.getElementById('sidenav-mobile-toggle');
+            const mobileClose = document.getElementById('sidenav-mobile-close');
+            const sidenavBackdrop = document.getElementById('sidenav-backdrop');
+
+            function openMobileSidenav() {
+                if (!sidebar) return;
+                sidebar.classList.remove('-translate-x-full');
+                sidenavBackdrop?.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeMobileSidenav() {
+                if (!sidebar) return;
+                sidebar.classList.add('-translate-x-full');
+                sidenavBackdrop?.classList.add('hidden');
+                document.body.style.overflow = '';
+            }
+
+            mobileToggle?.addEventListener('click', openMobileSidenav);
+            mobileClose?.addEventListener('click', closeMobileSidenav);
+            sidenavBackdrop?.addEventListener('click', closeMobileSidenav);
+
+            // Prevent double-click on Logout
+            const logoutLink = document.getElementById('admin-logout-link');
+            const logoutText = document.getElementById('admin-logout-text');
+            if (logoutLink) {
+                logoutLink.addEventListener('click', function(e) {
+                    if (logoutLink.dataset.locked === '1') {
+                        e.preventDefault();
+                        return;
+                    }
+                    logoutLink.dataset.locked = '1';
+                    logoutLink.classList.add('pointer-events-none', 'opacity-70');
+                    if (logoutText) logoutText.textContent = 'Logging out...';
+                });
+            }
         });
     </script>
 
