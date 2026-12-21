@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Validator;
@@ -147,10 +148,16 @@ class FundingController extends Controller
         ]);
 
         if ($request->hasFile('receipt_file')){
-            if($transaction->receipt_file){
-                Storage::disk('public')->delete($transaction->receipt_file);
+            if ($transaction->receipt_file) {
+                $stillUsed = FundTransaction::withTrashed()
+                    ->where('receipt_file', $transaction->receipt_file)
+                    ->where('id', '!=', $transaction->id)
+                    ->exists();
+                if (!$stillUsed) {
+                    Storage::disk('public')->delete($transaction->receipt_file);
+                }
             }
-            $validated ['receipt_file'] = $request->file('receipt_file')->store('receipts', 'public');
+            $validated['receipt_file'] = $request->file('receipt_file')->store('receipts', 'public');
         } else {
             unset($validated['receipt_file']);
         }
@@ -159,6 +166,100 @@ class FundingController extends Controller
         $validated['recorded_by'] = Auth::id();
         $transaction->update($validated);
         return redirect()->route('admin.funding')->with('success', 'Transaksi kas berhasil diedit.');
+    }
+
+    public function storeBatchData(Request $request)
+    {
+        if (!Auth::check()) {
+            $message = 'Anda harus login terlebih dahulu untuk mencatat transaksi kas.';
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $message], 401);
+            }
+            return redirect()->route('user.login')->with('error', $message);
+        }
+
+        $validated = $request->validate([
+            'category_id' => 'required|exists:fund_categories,id',
+            'period_id' => 'required|exists:periods,id',
+            'transaction_date' => 'required|date',
+            'receipt_number' => ['nullable', 'string', 'max:100', 'regex:/^[a-zA-Z0-9\s]+$/'],
+            'receipt_file' => 'nullable|file|mimes:jpeg,png,jpg,pdf|max:2048',
+            'items' => 'required|array|min:1',
+            'items.*.description' => ['required', 'string', 'max:300', 'regex:/^[a-zA-Z0-9\s]+$/'],
+            'items.*.lab_id' => 'required|exists:labs,id',
+            'items.*.amount' => 'required|numeric|min:1|max:1000000000',
+        ], [
+            'category_id.required' => 'Kategori transaksi wajib dipilih.',
+            'category_id.exists' => 'Kategori yang dipilih tidak valid.',
+            'period_id.required' => 'Periode wajib dipilih.',
+            'period_id.exists' => 'Periode yang dipilih tidak valid.',
+            'transaction_date.required' => 'Tanggal transaksi wajib diisi.',
+            'receipt_number.max' => 'Nomor nota maksimal 100 karakter.',
+            'receipt_number.regex' => 'Nomor nota tidak boleh mengandung simbol (hanya boleh huruf, angka, dan spasi).',
+            'receipt_file.mimes' => 'Format file nota harus JPG, PNG, atau PDF.',
+            'receipt_file.max' => 'Ukuran file nota maksimal 2 MB.',
+            'items.required' => 'Minimal harus ada 1 item transaksi yang dipilih.',
+            'items.min' => 'Minimal harus ada 1 item transaksi yang dipilih.',
+            'items.*.description.required' => 'Nama barang / keterangan pada setiap item terpilih wajib diisi.',
+            'items.*.description.max' => 'Keterangan item maksimal 300 karakter.',
+            'items.*.description.regex' => 'Keterangan item tidak boleh mengandung simbol (hanya boleh huruf, angka, dan spasi).',
+            'items.*.lab_id.required' => 'Laboratorium wajib dipilih untuk setiap item terpilih.',
+            'items.*.lab_id.exists' => 'Laboratorium yang dipilih pada item tidak valid.',
+            'items.*.amount.required' => 'Nominal pada setiap item terpilih wajib diisi.',
+            'items.*.amount.min' => 'Nominal setiap item minimal adalah Rp 1.',
+            'items.*.amount.max' => 'Nominal setiap item maksimal Rp 1.000.000.000 (1 Milyar).',
+        ]);
+
+        $receiptPath = null;
+        if ($request->hasFile('receipt_file')) {
+            $receiptPath = $request->file('receipt_file')->store('receipts', 'public');
+        }
+
+        try {
+            $count = DB::transaction(function () use ($validated, $receiptPath) {
+                $recordedBy = Auth::id();
+                $createdCount = 0;
+
+                foreach ($validated['items'] as $item) {
+                    FundTransaction::create([
+                        'category_id' => $validated['category_id'],
+                        'period_id' => $validated['period_id'],
+                        'lab_id' => $item['lab_id'],
+                        'amount' => $item['amount'],
+                        'description' => $item['description'],
+                        'transaction_date' => $validated['transaction_date'],
+                        'receipt_number' => $validated['receipt_number'] ?? null,
+                        'receipt_file' => $receiptPath,
+                        'recorded_by' => $recordedBy,
+                    ]);
+                    $createdCount++;
+                }
+
+                return $createdCount;
+            });
+        } catch (\Throwable $e) {
+            if ($receiptPath) {
+                Storage::disk('public')->delete($receiptPath);
+            }
+            Log::error('Gagal menyimpan transaksi batch OCR Funding: ' . $e->getMessage());
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'message' => 'Terjadi kesalahan saat menyimpan transaksi. Tidak ada data yang tersimpan.'
+                ], 500);
+            }
+            return redirect()->back()->with('error', 'Terjadi kesalahan saat menyimpan transaksi.');
+        }
+
+        $message = "{$count} transaksi berhasil disimpan dari nota.";
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => $message,
+                'count' => $count,
+            ]);
+        }
+
+        return redirect()->route('admin.funding')->with('success', $message);
     }
 
     public function exportExcel(Request $request){

@@ -184,6 +184,7 @@ Route::middleware(['auth.permission'])->group(function () {
         // Funding
         Route::get('/funding', [FundingController::class, 'viewFunding'])->name('admin.funding');
         Route::post('/funding/store', [FundingController::class, 'storeData'])->name('admin.funding.store');
+        Route::post('/funding/store-batch', [FundingController::class, 'storeBatchData'])->name('admin.funding.storeBatch');
         Route::delete('/funding/{transaction}', [FundingController::class, 'destroy'])->name('admin.funding.destroy');
         Route::put('/funding/{transaction}/edit', [FundingController::class, 'editData'])->name('admin.funding.edit');
         Route::get('/funding/{transaction}/receipt', [FundingController::class, 'showReceipt'])->name('admin.funding.receipt');
