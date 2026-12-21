@@ -38,13 +38,6 @@ Route::get('/processLogin/auth/google', [UnitController::class, 'processLogin'])
 Route::get('/auth/google/callback', [UnitController::class, 'routeAdmin'])->name('user.processRouting');
 Route::get('/logout', [UnitController::class, 'logout'])->name('user.logout');
 
-Route::get('/dev-login', function () {
-    $user = \App\Models\User::where('email', 'c14240157@john.petra.ac.id')->first();
-    \Illuminate\Support\Facades\Auth::login($user);
-    request()->session()->regenerate();
-    return redirect()->route('admin.dashboard');
-});
-
 Route::middleware(['auth.permission'])->group(function () {
     Route::get('/booking', [BookingController::class, 'formBooking'])->name('user.booking.form');
     Route::post('/booking', [BookingController::class, 'storeBooking'])->name('user.booking.request');
