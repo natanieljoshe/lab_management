@@ -91,9 +91,14 @@ class Period extends Model
         return $this->hasMany(Schedule::class, 'period_id');
     }
 
-    public function feedbacks()
+    public function labIssues()
     {
-        return $this->hasMany(Feedback::class, 'period_id');
+        return $this->hasMany(LabIssue::class, 'period_id');
+    }
+
+    public function suggestions()
+    {
+        return $this->hasMany(Suggestion::class, 'period_id');
     }
 
     public function fundTransactions()
