@@ -17,7 +17,7 @@
         /* ============================================================
            RINGKASAN
            ============================================================ */
-        .hx-stats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 64px; }
+        .hx-stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 64px; }
         .hx-stat { padding: 30px 32px; }
         .hx-stat + .hx-stat { border-left: 1px solid var(--line); }
         .hx-stat-label { font-size: .64rem; font-weight: 700; letter-spacing: .26em; text-transform: uppercase; color: var(--clr-muted); }
@@ -203,31 +203,43 @@
         </header>
 
         @php
-            $activeRepairs = $repairs->filter(fn ($repair) => $repair->items->contains(fn ($item) => (int) $item->pivot->status !== 2) || $repair->components->contains(fn ($component) => (int) $component->pivot->status !== 2))->count();
-            $feedbackOpen = $feedbacks->whereIn('status', [1, 2])->count();
-            $totalReports = $repairs->count() + $feedbacks->count();
-            $activeReports = $activeRepairs + $feedbackOpen;
-            $resolvedReports = max(0, $totalReports - $activeReports);
+            $allRepairPivots = $repairs->flatMap(fn ($r) => $r->items->concat($r->components)->map(fn ($d) => $d->pivot));
+            $pendingCount = $allRepairPivots->filter(fn ($p) => $p->statusEnum() === \App\Enums\RepairStatus::PENDING)->count()
+                + $labIssues->filter(fn ($i) => $i->status === \App\Enums\IssueStatus::OPEN)->count()
+                + $suggestions->filter(fn ($s) => $s->status === \App\Enums\SuggestionStatus::SUBMITTED)->count();
+            $inProgressCount = $allRepairPivots->filter(fn ($p) => in_array($p->statusEnum(), [\App\Enums\RepairStatus::IN_PROGRESS, \App\Enums\RepairStatus::WAITING_EXTERNAL], true))->count()
+                + $labIssues->filter(fn ($i) => in_array($i->status, [\App\Enums\IssueStatus::IN_PROGRESS, \App\Enums\IssueStatus::WAITING_EXTERNAL], true))->count()
+                + $suggestions->filter(fn ($s) => $s->status === \App\Enums\SuggestionStatus::UNDER_REVIEW)->count();
+            $resolvedCount = $allRepairPivots->filter(fn ($p) => $p->statusEnum() === \App\Enums\RepairStatus::FIXED)->count()
+                + $labIssues->filter(fn ($i) => in_array($i->status, [\App\Enums\IssueStatus::RESOLVED, \App\Enums\IssueStatus::CLOSED], true))->count()
+                + $suggestions->filter(fn ($s) => in_array($s->status, [\App\Enums\SuggestionStatus::ACCEPTED, \App\Enums\SuggestionStatus::IMPLEMENTED], true))->count();
+            $totalReports = $repairs->count() + $labIssues->count() + $suggestions->count();
         @endphp
 
         {{-- Summary --}}
         <div class="hx-stats hx-fade" data-reveal>
-            <div class="hx-stat"><p class="hx-stat-label">Total laporan</p><p class="hx-stat-num">{{ $totalReports }}</p></div>
-            <div class="hx-stat"><p class="hx-stat-label">Sedang diproses</p><p class="hx-stat-num is-orange">{{ $activeReports }}</p></div>
-            <div class="hx-stat"><p class="hx-stat-label">Selesai</p><p class="hx-stat-num is-ok">{{ $resolvedReports }}</p></div>
+            <div class="hx-stat"><p class="hx-stat-label">Total tiket</p><p class="hx-stat-num">{{ $totalReports }}</p></div>
+            <div class="hx-stat"><p class="hx-stat-label">Menunggu</p><p class="hx-stat-num">{{ $pendingCount }}</p></div>
+            <div class="hx-stat"><p class="hx-stat-label">Sedang diproses</p><p class="hx-stat-num is-orange">{{ $inProgressCount }}</p></div>
+            <div class="hx-stat"><p class="hx-stat-label">Selesai / Diterima</p><p class="hx-stat-num is-ok">{{ $resolvedCount }}</p></div>
         </div>
 
         {{-- Tab Selector --}}
         <div class="hx-tabs hx-fade" data-reveal>
             <button type="button" onclick="switchHistTab('repair')" id="tab-btn-repair-hist" class="hx-tab is-active">
                 <i class="fa-solid fa-screwdriver-wrench"></i>
-                <span>Laporan Perbaikan</span>
+                <span>Perbaikan Perangkat</span>
                 <span class="count">{{ $repairs->count() }}</span>
             </button>
-            <button type="button" onclick="switchHistTab('feedback')" id="tab-btn-feedback-hist" class="hx-tab">
-                <i class="fa-solid fa-comments"></i>
-                <span>Keluhan &amp; Saran</span>
-                <span class="count">{{ $feedbacks->count() }}</span>
+            <button type="button" onclick="switchHistTab('issue')" id="tab-btn-issue-hist" class="hx-tab">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>Kendala Lab</span>
+                <span class="count">{{ $labIssues->count() }}</span>
+            </button>
+            <button type="button" onclick="switchHistTab('suggestion')" id="tab-btn-suggestion-hist" class="hx-tab">
+                <i class="fa-solid fa-lightbulb"></i>
+                <span>Kotak Saran</span>
+                <span class="count">{{ $suggestions->count() }}</span>
             </button>
         </div>
 
@@ -261,8 +273,12 @@
                         @php
                             $allItems = $repair->items;
                             $allComps = $repair->components;
-                            $totalCount = $allItems->count() + $allComps->count();
-                            $searchTerms = strtolower($repair->name . ' ' . $allItems->pluck('name')->join(' ') . ' ' . $allComps->pluck('name')->join(' '));
+                            $allDevices = $allItems->map(fn ($i) => ['device' => $i, 'is_component' => false])
+                                ->concat($allComps->map(fn ($c) => ['device' => $c, 'is_component' => true]));
+                            $totalCount = $allDevices->count();
+                            $doneCount = $allDevices->filter(fn ($entry) => in_array($entry['device']->pivot->statusEnum(), [\App\Enums\RepairStatus::FIXED, \App\Enums\RepairStatus::UNREPAIRABLE, \App\Enums\RepairStatus::CANCELLED], true))->count();
+                            $ticketCode = $repair->ticket_code ?: $repair->name;
+                            $searchTerms = strtolower($ticketCode . ' ' . $repair->name . ' ' . $allItems->pluck('name')->join(' ') . ' ' . $allComps->pluck('name')->join(' ') . ' ' . $allItems->pluck('serial_code')->join(' ') . ' ' . $allComps->pluck('serial_code')->join(' '));
                         @endphp
                         <div class="hx-card repair-card hx-fade" data-reveal style="--d: {{ min($loop->index, 5) * 0.08 }}s"
                             data-search="{{ $searchTerms }}">
@@ -274,8 +290,9 @@
                                     </div>
                                     <div>
                                         <div class="hx-card-title">
-                                            <span class="hx-card-name">{{ $repair->name }}</span>
+                                            <span class="hx-card-name hx-mono">{{ $ticketCode }}</span>
                                             <span class="hx-tag hx-tag--orange">{{ $totalCount }} Perangkat</span>
+                                            <span class="hx-tag {{ $doneCount === $totalCount && $totalCount > 0 ? 'hx-tag--ok' : 'hx-tag--mute' }}">{{ $doneCount }}/{{ $totalCount }} selesai</span>
                                         </div>
                                         <p class="hx-meta">
                                             <i class="fa-regular fa-clock"></i>{{ $repair->created_at->translatedFormat('d F Y, H:i') }}
@@ -287,100 +304,77 @@
                                 </div>
                             </div>
 
-                            {{-- Card Body: Item List --}}
+                            {{-- Card Body: Device List --}}
                             <div class="hx-card-body">
                                 <div class="hx-split">
                                     <div class="hx-rows">
-                                @foreach ($allItems as $item)
+                                @foreach ($allDevices as $entry)
                                     @php
-                                        $pivot = $item->pivot;
-                                        $status = (int) $pivot->status;
+                                        $device = $entry['device'];
+                                        $isComp = $entry['is_component'];
+                                        $pivot = $device->pivot;
+                                        $statusEnum = $pivot->statusEnum();
+                                        $fallbackLoc = $isComp
+                                            ? ($device->item?->desk ? 'Meja ' . $device->item->desk->location : ($device->item?->lab?->name ?? $device->lab?->name ?? 'Storage Lab'))
+                                            : ($device->desk ? 'Meja ' . $device->desk->location : ($device->lab?->name ?? 'Storage Lab'));
+                                        $locationText = $pivot->location_snapshot ?: $fallbackLoc;
+                                        $externalTarget = $pivot->externalTargetLabel();
+                                        $badgeClass = match ($statusEnum) {
+                                            \App\Enums\RepairStatus::FIXED => 'hx-tag--ok',
+                                            \App\Enums\RepairStatus::UNREPAIRABLE => 'hx-tag--bad',
+                                            \App\Enums\RepairStatus::IN_PROGRESS, \App\Enums\RepairStatus::WAITING_EXTERNAL => 'hx-tag--orange',
+                                            default => 'hx-tag--mute',
+                                        };
+                                        $badgeLabel = $statusEnum === \App\Enums\RepairStatus::WAITING_EXTERNAL && $externalTarget
+                                            ? 'Diteruskan ke ' . $externalTarget
+                                            : $statusEnum->userLabel();
                                     @endphp
                                     <div class="hx-row">
                                         <div class="hx-row-main">
                                             <div class="hx-row-title">
-                                                <span class="hx-row-name">{{ $item->name }}</span>
-                                                <span class="hx-tag">{{ $item->type->name ?? 'Item' }}</span>
-                                                <span class="hx-tag hx-tag--mute">
-                                                    {{ $item->desk ? 'Meja ' . $item->desk->location : ($item->lab->name ?? 'Storage Lab') }}
+                                                <span class="hx-row-name">{{ $device->name }}</span>
+                                                <span class="hx-tag {{ $isComp ? 'hx-tag--orange' : '' }}">
+                                                    {{ $isComp ? 'Komponen: ' : '' }}{{ $device->type->name ?? ($isComp ? 'Komponen' : 'Item') }}
                                                 </span>
+                                                <span class="hx-tag hx-tag--mute">{{ $locationText }}</span>
                                             </div>
-                                            <p class="hx-sn hx-mono">SN: {{ $item->serial_code }}</p>
+                                            <p class="hx-sn hx-mono">SN: {{ $device->serial_code ?? '-' }}</p>
                                             <div class="hx-issue">
                                                 <b>Kendala</b>{{ $pivot->issue_description }}
                                             </div>
+                                            @if ($pivot->attachment_path)
+                                                <div style="margin-top:8px;">
+                                                    <a href="{{ asset('storage/' . $pivot->attachment_path) }}" target="_blank" rel="noopener" class="hx-link">
+                                                        Lihat Foto Lampiran
+                                                    </a>
+                                                </div>
+                                            @endif
                                             @if ($pivot->repair_notes)
                                                 <div class="hx-note">
                                                     <b><i class="fa-solid fa-wrench" style="margin-right:6px;color:var(--clr-orange);"></i>Catatan Teknisi</b>{{ $pivot->repair_notes }}
                                                 </div>
                                             @endif
+                                            @if ($pivot->resolution_reason)
+                                                <div class="hx-note">
+                                                    <b>Alasan Pembatalan / Penolakan</b>{{ $pivot->resolution_reason }}
+                                                </div>
+                                            @endif
                                         </div>
 
                                         <div class="hx-row-side">
-                                            @if ($status === 2)
-                                                @if ($pivot->is_successful)
-                                                    <span class="hx-tag hx-tag--ok">
-                                                        <i class="fa-solid fa-circle-check"></i>Berhasil diperbaiki
-                                                    </span>
-                                                @else
-                                                    <span class="hx-tag hx-tag--bad">
-                                                        <i class="fa-solid fa-circle-xmark"></i>Tidak berhasil diperbaiki
-                                                    </span>
-                                                @endif
-                                            @elseif ($status === 1)
-                                                <span class="hx-tag hx-tag--orange">
-                                                    <i class="fa-solid fa-spinner fa-spin"></i>Sedang diproses
-                                                </span>
-                                            @else
-                                                <span class="hx-tag hx-tag--mute">
-                                                    <i class="fa-regular fa-clock"></i>Menunggu diproses
-                                                </span>
+                                            <span class="hx-tag {{ $badgeClass }}">{{ $badgeLabel }}</span>
+                                            @if ($pivot->started_at)
+                                                <span class="hx-date">Mulai: {{ \Carbon\Carbon::parse($pivot->started_at)->translatedFormat('d M Y, H:i') }}</span>
                                             @endif
-
-                                            @if ($pivot->start_date)
-                                                <span class="hx-date">
-                                                    Mulai: {{ \Carbon\Carbon::parse($pivot->start_date)->translatedFormat('d M Y') }}
-                                                </span>
+                                            @if ($pivot->completed_at)
+                                                <span class="hx-date">Selesai: {{ \Carbon\Carbon::parse($pivot->completed_at)->translatedFormat('d M Y, H:i') }}</span>
                                             @endif
-                                        </div>
-                                    </div>
-                                @endforeach
-
-                                @foreach ($allComps as $comp)
-                                    @php
-                                        $pivot = $comp->pivot;
-                                        $status = (int) $pivot->status;
-                                    @endphp
-                                    <div class="hx-row">
-                                        <div class="hx-row-main">
-                                            <div class="hx-row-title">
-                                                <span class="hx-row-name">{{ $comp->name }}</span>
-                                                <span class="hx-tag hx-tag--orange">Komponen: {{ $comp->type->name ?? 'Komponen' }}</span>
-                                            </div>
-                                            <div class="hx-issue">
-                                                <b>Kendala</b>{{ $pivot->issue_description }}
-                                            </div>
-                                        </div>
-
-                                        <div class="hx-row-side">
-                                            @if ($status === 2)
-                                                @if ($pivot->is_successful)
-                                                    <span class="hx-tag hx-tag--ok">
-                                                        <i class="fa-solid fa-circle-check"></i>Berhasil diperbaiki
-                                                    </span>
-                                                @else
-                                                    <span class="hx-tag hx-tag--bad">
-                                                        <i class="fa-solid fa-circle-xmark"></i>Tidak berhasil diperbaiki
-                                                    </span>
-                                                @endif
-                                            @elseif ($status === 1)
-                                                <span class="hx-tag hx-tag--orange">
-                                                    <i class="fa-solid fa-spinner fa-spin"></i>Sedang diproses
-                                                </span>
-                                            @else
-                                                <span class="hx-tag hx-tag--mute">
-                                                    <i class="fa-regular fa-clock"></i>Menunggu diproses
-                                                </span>
+                                            @if ($statusEnum === \App\Enums\RepairStatus::PENDING)
+                                                <button type="button"
+                                                    onclick="cancelRepairItem('{{ $repair->id }}', '{{ $pivot->id }}', '{{ addslashes($device->name) }}')"
+                                                    class="hx-link danger" style="margin-top:6px;">
+                                                    Batalkan Laporan
+                                                </button>
                                             @endif
                                         </div>
                                     </div>
@@ -393,6 +387,10 @@
                                             <div>
                                                 <dt>Perangkat dilaporkan</dt>
                                                 <dd>{{ $totalCount }} perangkat</dd>
+                                            </div>
+                                            <div>
+                                                <dt>Progres</dt>
+                                                <dd>{{ $doneCount }}/{{ $totalCount }} selesai</dd>
                                             </div>
                                             <div>
                                                 <dt>Periode</dt>
@@ -409,70 +407,155 @@
         </div>
 
         {{-- ========================================================= --}}
-        {{-- PANE 2: RIWAYAT KELUHAN & SARAN (FEEDBACK)               --}}
+        {{-- PANE 2: RIWAYAT KENDALA LAB (NON-ASET)                    --}}
         {{-- ========================================================= --}}
-        <div id="tab-pane-feedback-hist" class="hidden">
-            @if ($feedbacks->isEmpty())
+        <div id="tab-pane-issue-hist" class="hidden">
+            @if ($labIssues->isEmpty())
                 <div class="hx-empty hx-fade" data-reveal>
                     <div class="hx-empty-icon"><i class="fa-regular fa-folder-open"></i></div>
-                    <h3>Belum ada tiket keluhan atau saran</h3>
-                    <p>Punya masukan atau kendala fasilitas? Jangan ragu untuk menyampaikannya ke pengelola lab.</p>
-                    <a href="{{ route('user.helpdesk.index') }}" class="hx-btn">
-                        <span>Kirim Masukan Sekarang</span>
+                    <h3>Belum ada laporan kendala lab</h3>
+                    <p>Laporkan kendala AC, listrik, WiFi, software, atau layanan lab di sini.</p>
+                    <a href="{{ route('user.helpdesk.index') }}?tab=issue" class="hx-btn">
+                        <span>Laporkan Kendala Lab</span>
                         <i class="fa-solid fa-arrow-right-long arrow"></i>
                     </a>
                 </div>
             @else
-                <div class="hx-list" id="feedbackList">
-                    @foreach ($feedbacks as $fb)
+                <div class="hx-list" id="issueList">
+                    @foreach ($labIssues as $issue)
                         @php
-                            $statusClasses = [
-                                1 => '',
-                                2 => 'hx-tag--orange',
-                                3 => 'hx-tag--ok',
-                                4 => 'hx-tag--mute',
-                                5 => 'hx-tag--bad',
-                            ];
-                            $searchTerms = strtolower($fb->ticket_number . ' ' . $fb->subject . ' ' . $fb->description);
+                            $badgeClass = match ($issue->status) {
+                                \App\Enums\IssueStatus::RESOLVED, \App\Enums\IssueStatus::CLOSED => 'hx-tag--ok',
+                                \App\Enums\IssueStatus::IN_PROGRESS, \App\Enums\IssueStatus::WAITING_EXTERNAL => 'hx-tag--orange',
+                                \App\Enums\IssueStatus::REJECTED => 'hx-tag--bad',
+                                default => 'hx-tag--mute',
+                            };
+                            $badgeText = ($issue->status === \App\Enums\IssueStatus::WAITING_EXTERNAL && $issue->external_target)
+                                ? 'Diteruskan ke ' . $issue->external_target->label()
+                                : ($issue->status?->userLabel() ?? '-');
+                            $searchTerms = strtolower($issue->ticket_code . ' ' . $issue->subject . ' ' . $issue->description . ' ' . ($issue->lab?->name ?? 'umum'));
                         @endphp
-                        <div class="hx-card feedback-card hx-fade" data-reveal style="--d: {{ min($loop->index, 5) * 0.08 }}s"
+                        <div class="hx-card issue-card hx-fade" data-reveal style="--d: {{ min($loop->index, 5) * 0.08 }}s"
                             data-search="{{ $searchTerms }}">
-                            {{-- Card Header --}}
                             <div class="hx-card-head">
                                 <div class="hx-card-id">
-                                    <div class="hx-card-icon {{ $fb->type === 'KELUHAN' ? 'is-bad' : 'is-ok' }}">
-                                        <i class="fa-solid {{ $fb->type === 'KELUHAN' ? 'fa-triangle-exclamation' : 'fa-lightbulb' }}"></i>
+                                    <div class="hx-card-icon is-bad">
+                                        <i class="fa-solid fa-triangle-exclamation"></i>
                                     </div>
                                     <div>
                                         <div class="hx-card-title">
-                                            <span class="hx-tag hx-tag--solid hx-mono">{{ $fb->ticket_number }}</span>
-                                            <span class="hx-tag {{ $fb->type === 'KELUHAN' ? 'hx-tag--bad' : 'hx-tag--ok' }}">{{ $fb->type }}</span>
+                                            <span class="hx-tag hx-tag--solid hx-mono">{{ $issue->ticket_code }}</span>
+                                            <span class="hx-tag">{{ $issue->category?->shortLabel() ?? 'Lainnya' }}</span>
+                                            @if ($issue->is_anonymous)
+                                                <span class="hx-tag hx-tag--mute">Anonim</span>
+                                            @endif
                                         </div>
                                         <p class="hx-meta">
-                                            <i class="fa-regular fa-clock"></i>{{ $fb->created_at->translatedFormat('d F Y, H:i') }}
+                                            <i class="fa-regular fa-clock"></i>{{ $issue->created_at?->translatedFormat('d F Y, H:i') }}
                                         </p>
                                     </div>
                                 </div>
-                                <span class="hx-tag {{ $statusClasses[$fb->status] ?? 'hx-tag--mute' }}">
-                                    {{ $fb->status_label }}
-                                </span>
+                                <span class="hx-tag {{ $badgeClass }}">{{ $badgeText }}</span>
                             </div>
 
-                            {{-- Card Body --}}
                             <div class="hx-card-body">
-                                <h4 class="hx-subject">{{ $fb->subject }}</h4>
-                                <p class="hx-desc-text">{{ $fb->description }}</p>
+                                <h4 class="hx-subject">{{ $issue->subject }}</h4>
+                                <p class="hx-desc-text">{{ $issue->description }}</p>
+                                @if ($issue->rejection_reason)
+                                    <div class="hx-note"><b>Alasan Penolakan</b>{{ $issue->rejection_reason }}</div>
+                                @endif
+                                @if ($issue->attachment_path)
+                                    <div style="margin-top:12px;">
+                                        <a href="{{ asset('storage/' . $issue->attachment_path) }}" target="_blank" rel="noopener" class="hx-link">Lihat Foto Lampiran</a>
+                                    </div>
+                                @endif
 
                                 <div class="hx-card-foot">
                                     <div class="hx-loc">
                                         <i class="fa-solid fa-location-dot"></i>
-                                        Lokasi: <strong>{{ $fb->lab ? $fb->lab->name : 'Fasilitas Umum' }}</strong>
+                                        Lokasi: <strong>{{ $issue->lab?->name ?? 'Fasilitas Umum' }}{{ $issue->location_note ? ' - ' . $issue->location_note : '' }}</strong>
                                     </div>
 
-                                    <button type="button" onclick="openFeedbackDetail('{{ $fb->id }}')" class="hx-btn sm">
+                                    <button type="button" onclick="openIssueDetail('{{ $issue->id }}')" class="hx-btn sm">
                                         <i class="fa-solid fa-comments"></i>
-                                        <span>Lihat Tanggapan ({{ $fb->responses->count() }})</span>
+                                        <span>Detail &amp; Balasan ({{ $issue->publicResponses->count() }})</span>
                                     </button>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
+        {{-- ========================================================= --}}
+        {{-- PANE 3: RIWAYAT KOTAK SARAN (SUGGESTIONS)                 --}}
+        {{-- ========================================================= --}}
+        <div id="tab-pane-suggestion-hist" class="hidden">
+            @if ($suggestions->isEmpty())
+                <div class="hx-empty hx-fade" data-reveal>
+                    <div class="hx-empty-icon"><i class="fa-regular fa-folder-open"></i></div>
+                    <h3>Belum ada saran yang dikirim</h3>
+                    <p>Punya usulan software baru, fasilitas, atau aturan praktikum?</p>
+                    <a href="{{ route('user.helpdesk.index') }}?tab=suggestion" class="hx-btn">
+                        <span>Kirim Saran Sekarang</span>
+                        <i class="fa-solid fa-arrow-right-long arrow"></i>
+                    </a>
+                </div>
+            @else
+                <div class="hx-list" id="suggestionList">
+                    @foreach ($suggestions as $sugg)
+                        @php
+                            $sBadge = match ($sugg->status) {
+                                \App\Enums\SuggestionStatus::ACCEPTED, \App\Enums\SuggestionStatus::IMPLEMENTED => 'hx-tag--ok',
+                                \App\Enums\SuggestionStatus::UNDER_REVIEW => 'hx-tag--orange',
+                                \App\Enums\SuggestionStatus::DECLINED => 'hx-tag--bad',
+                                default => 'hx-tag--mute',
+                            };
+                            $searchTerms = strtolower($sugg->ticket_code . ' ' . $sugg->title . ' ' . $sugg->description . ' ' . ($sugg->lab?->name ?? 'semua lab'));
+                        @endphp
+                        <div class="hx-card suggestion-card hx-fade" data-reveal style="--d: {{ min($loop->index, 5) * 0.08 }}s"
+                            data-search="{{ $searchTerms }}">
+                            <div class="hx-card-head">
+                                <div class="hx-card-id">
+                                    <div class="hx-card-icon is-ok">
+                                        <i class="fa-solid fa-lightbulb"></i>
+                                    </div>
+                                    <div>
+                                        <div class="hx-card-title">
+                                            <span class="hx-tag hx-tag--solid hx-mono">{{ $sugg->ticket_code }}</span>
+                                            <span class="hx-tag">{{ $sugg->category?->label() ?? 'Lainnya' }}</span>
+                                        </div>
+                                        <p class="hx-meta">
+                                            <i class="fa-regular fa-clock"></i>{{ $sugg->created_at?->translatedFormat('d F Y, H:i') }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <span class="hx-tag {{ $sBadge }}">{{ $sugg->status?->label() }}</span>
+                            </div>
+
+                            <div class="hx-card-body">
+                                <h4 class="hx-subject">{{ $sugg->title }}</h4>
+                                <p class="hx-desc-text">{{ $sugg->description }}</p>
+                                @if ($sugg->attachment_path)
+                                    <div style="margin-top:12px;">
+                                        <a href="{{ asset('storage/' . $sugg->attachment_path) }}" target="_blank" rel="noopener" class="hx-link">Lihat Foto Lampiran</a>
+                                    </div>
+                                @endif
+                                @if ($sugg->admin_response)
+                                    <div class="hx-note">
+                                        <b>Tanggapan Resmi Lab {{ $sugg->reviewer ? '(' . $sugg->reviewer->name . ')' : '' }}</b>
+                                        {{ $sugg->admin_response }}
+                                    </div>
+                                @endif
+                                <div class="hx-card-foot">
+                                    <div class="hx-loc">
+                                        <i class="fa-solid fa-location-dot"></i>
+                                        Lab: <strong>{{ $sugg->lab?->name ?? 'Semua Lab' }}</strong>
+                                    </div>
+                                    @if ($sugg->reviewed_at)
+                                        <span class="hx-date">Ditinjau: {{ $sugg->reviewed_at->translatedFormat('d M Y, H:i') }}</span>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -484,57 +567,70 @@
       </div>
     </div>
 
-    {{-- ========================================================= --}}
-    {{-- MODAL DIALOG DETAIL & BALASAN FEEDBACK                     --}}
-    {{-- ========================================================= --}}
-    <div id="feedbackDetailModal" class="hx-modal hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true" aria-hidden="true">
-        <div class="hx-modal-bg" onclick="closeFeedbackDetail()"></div>
+    {{-- MODAL DETAIL & BALASAN DUA ARAH KENDALA LAB --}}
+    <div id="issueDetailModal" class="hx-modal hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="hx-modal-bg" onclick="closeIssueDetail()"></div>
 
         <div class="hx-modal-panel">
-            {{-- Modal Header --}}
             <div class="hx-modal-head">
                 <div style="min-width:0;">
                     <div class="hx-modal-tags">
-                        <span id="modal-ticket-badge" class="hx-tag hx-tag--solid hx-mono">FB-000000</span>
-                        <span id="modal-type-badge" class="hx-tag">KELUHAN</span>
+                        <span id="modal-ticket-badge" class="hx-tag hx-tag--solid hx-mono">IS-000000</span>
+                        <span id="modal-type-badge" class="hx-tag">Kategori</span>
                         <span id="modal-status-badge" class="hx-tag">Open</span>
                     </div>
-                    <h3 id="modal-title">Subjek Pengaduan</h3>
+                    <h3 id="modal-title">Subjek Kendala</h3>
                     <p class="hx-modal-meta">
-                        <span id="modal-reporter-info">Laporan Anda</span>
+                        <span id="modal-lab-info">Lab</span>
                         <span class="sep">◆</span>
                         <span id="modal-created-at">Tanggal</span>
                     </p>
                 </div>
-                <button type="button" onclick="closeFeedbackDetail()" aria-label="Tutup detail laporan" class="hx-close">
+                <button type="button" onclick="closeIssueDetail()" aria-label="Tutup detail kendala" class="hx-close">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            {{-- Modal Body --}}
             <div class="hx-modal-body">
                 <section class="hx-box">
-                    <h4>Isi laporan</h4>
+                    <h4>Uraian kendala</h4>
                     <p id="modal-description"></p>
+                    <div id="modal-rejection-box" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:.84rem;color:var(--danger);">
+                        <strong>Alasan penolakan:</strong> <span id="modal-rejection-text"></span>
+                    </div>
                 </section>
 
                 <section>
                     <div class="hx-resp-head">
                         <div>
-                            <h4>Riwayat tanggapan</h4>
-                            <p>Pembaruan dari tim laboratorium.</p>
+                            <h4>Percakapan</h4>
+                            <p>Balasan dua arah antara Anda dan staf laboratorium.</p>
                         </div>
-                        <span id="modal-response-count">0 tanggapan</span>
+                        <span id="modal-response-count">0 balasan</span>
                     </div>
-                    <div id="modal-responses-container">
-                        {{-- Diisi secara dinamis oleh JS --}}
-                    </div>
+                    <div id="modal-responses-container"></div>
                 </section>
+
+                <div id="modal-resolved-callout" class="hidden hx-note" style="margin-top:0;">
+                    <b>Tindak lanjut diperlukan</b>
+                    Staf lab menandai kendala ini sudah selesai. Klik <strong>Konfirmasi Selesai &amp; Tutup</strong> jika masalah sudah teratasi, atau kirim balasan di bawah untuk membuka kembali tiket.
+                </div>
+
+                <form id="user-issue-reply-form" class="hidden" style="display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--line);">
+                    <label for="user-reply-message" class="hx-label" style="margin:0;">Kirim Balasan Lanjutan</label>
+                    <textarea id="user-reply-message" rows="3" maxlength="3000" required class="form-input"
+                        placeholder="Tambahkan informasi atau beri tahu jika kendala belum teratasi..."></textarea>
+                    <div style="display:flex;justify-content:flex-end;">
+                        <button type="submit" class="hx-btn sm"><span>Kirim Balasan</span></button>
+                    </div>
+                </form>
             </div>
 
-            {{-- Modal Footer --}}
-            <div class="hx-modal-foot">
-                <button type="button" onclick="closeFeedbackDetail()" class="hx-btn sm"><span>Tutup</span></button>
+            <div class="hx-modal-foot" style="justify-content:flex-end;gap:12px;flex-wrap:wrap;">
+                <button type="button" id="btn-confirm-close-issue" onclick="confirmCloseIssue()" class="hidden hx-btn sm">
+                    <span>Konfirmasi Selesai &amp; Tutup</span>
+                </button>
+                <button type="button" onclick="closeIssueDetail()" class="hx-btn ghost sm"><span>Tutup</span></button>
             </div>
         </div>
     </div>
@@ -544,7 +640,8 @@
 @section('script')
 <script>
     let currentTab = 'repair';
-    let feedbackModalPreviousOverflow = '';
+    let currentIssueId = null;
+    let issueModalPreviousOverflow = '';
 
     // Tombol "Lapor" versi mobile
     (function () {
@@ -556,38 +653,55 @@
 
     function switchHistTab(tab) {
         currentTab = tab;
-        const btnRepair = document.getElementById('tab-btn-repair-hist');
-        const btnFeedback = document.getElementById('tab-btn-feedback-hist');
-        const paneRepair = document.getElementById('tab-pane-repair-hist');
-        const paneFeedback = document.getElementById('tab-pane-feedback-hist');
-
-        if (tab === 'repair') {
-            btnRepair.classList.add('is-active');
-            btnFeedback.classList.remove('is-active');
-            paneRepair.classList.remove('hidden');
-            paneFeedback.classList.add('hidden');
-        } else {
-            btnFeedback.classList.add('is-active');
-            btnRepair.classList.remove('is-active');
-            paneFeedback.classList.remove('hidden');
-            paneRepair.classList.add('hidden');
-        }
+        ['repair', 'issue', 'suggestion'].forEach(t => {
+            document.getElementById(`tab-btn-${t}-hist`)?.classList.toggle('is-active', t === tab);
+            document.getElementById(`tab-pane-${t}-hist`)?.classList.toggle('hidden', t !== tab);
+        });
         applyFilters();
     }
 
+    document.addEventListener('DOMContentLoaded', () => {
+        const tabParam = new URLSearchParams(window.location.search).get('tab');
+        if (tabParam === 'issue' || tabParam === 'suggestion' || tabParam === 'repair') {
+            switchHistTab(tabParam);
+        }
+
+        document.getElementById('user-issue-reply-form')?.addEventListener('submit', async e => {
+            e.preventDefault();
+            if (!currentIssueId) return;
+            const message = document.getElementById('user-reply-message').value.trim();
+            if (!message) return;
+
+            try {
+                Swal.fire({ title: 'Mengirim balasan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                const res = await fetch(`/helpdesk/issue/${currentIssueId}/reply`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    },
+                    body: JSON.stringify({ message }),
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.message || 'Gagal mengirim balasan.');
+
+                Swal.fire({ icon: 'success', title: 'Terkirim', text: data.message, timer: 1400, showConfirmButton: false })
+                    .then(() => location.reload());
+            } catch (err) {
+                Swal.fire('Error', err.message, 'error');
+            }
+        });
+    });
+
     function applyFilters() {
         const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
-        const activeCards = currentTab === 'repair'
-            ? document.querySelectorAll('.repair-card')
-            : document.querySelectorAll('.feedback-card');
-
-        activeCards.forEach(card => {
+        const selector = currentTab === 'repair'
+            ? '.repair-card'
+            : (currentTab === 'issue' ? '.issue-card' : '.suggestion-card');
+        document.querySelectorAll(selector).forEach(card => {
             const text = (card.getAttribute('data-search') || '').toLowerCase();
-            if (!query || text.includes(query)) {
-                card.classList.remove('hidden-card');
-            } else {
-                card.classList.add('hidden-card');
-            }
+            card.classList.toggle('hidden-card', Boolean(query && !text.includes(query)));
         });
     }
 
@@ -606,87 +720,162 @@
             .replace(/'/g, '&#039;');
     }
 
-    async function openFeedbackDetail(feedbackId) {
+    async function cancelRepairItem(repairId, repairItemId, deviceName) {
+        const result = await Swal.fire({
+            title: 'Batalkan Laporan?',
+            text: `Laporan untuk ${deviceName} akan dibatalkan.`,
+            input: 'text',
+            inputLabel: 'Alasan pembatalan (opsional)',
+            inputPlaceholder: 'Contoh: Salah pilih meja',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#b3362a',
+            confirmButtonText: 'Ya, Batalkan',
+            cancelButtonText: 'Tidak'
+        });
+
+        if (!result.isConfirmed) return;
+
         try {
-            Swal.fire({ title: 'Memuat tanggapan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-            const res = await fetch(`/helpdesk/feedback/${feedbackId}`, {
-                headers: { 'Accept': 'application/json' }
+            Swal.fire({ title: 'Membatalkan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            const res = await fetch(`/helpdesk/repair/${repairId}/items/${repairItemId}/cancel`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+                body: JSON.stringify({ reason: result.value || '' }),
             });
             const data = await res.json();
-            Swal.close();
+            if (!res.ok || !data.success) throw new Error(data.message || 'Gagal membatalkan laporan.');
 
-            if (!data.success) throw new Error(data.message || 'Gagal memuat detail tanggapan');
-
-            const fb = data.feedback;
-            document.getElementById('modal-ticket-badge').textContent = fb.ticket_number;
-            document.getElementById('modal-title').textContent = fb.subject;
-            document.getElementById('modal-reporter-info').textContent = `Laporan Anda (${fb.type})`;
-            document.getElementById('modal-created-at').textContent = new Date(fb.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
-            document.getElementById('modal-description').textContent = fb.description;
-
-            const typeBadge = document.getElementById('modal-type-badge');
-            typeBadge.textContent = fb.type === 'KELUHAN' ? 'Keluhan' : 'Saran';
-            typeBadge.className = `hx-tag ${fb.type === 'KELUHAN' ? 'hx-tag--bad' : 'hx-tag--ok'}`;
-
-            const statusMap = {
-                1: { label: 'Menunggu diproses', className: '' },
-                2: { label: 'Sedang ditangani', className: 'hx-tag--orange' },
-                3: { label: 'Selesai', className: 'hx-tag--ok' },
-                4: { label: 'Ditutup', className: 'hx-tag--mute' },
-                5: { label: 'Ditolak', className: 'hx-tag--bad' },
-            };
-            const currentStatus = statusMap[fb.status] || { label: 'Status tidak diketahui', className: 'hx-tag--mute' };
-            const statusBadge = document.getElementById('modal-status-badge');
-            statusBadge.textContent = currentStatus.label;
-            statusBadge.className = `hx-tag ${currentStatus.className}`;
-
-            const respContainer = document.getElementById('modal-responses-container');
-            const responseCount = fb.responses?.length || 0;
-            document.getElementById('modal-response-count').textContent = `${responseCount} tanggapan`;
-            if (!fb.responses || fb.responses.length === 0) {
-                respContainer.innerHTML = `
-                    <div class="response-empty">
-                        <i class="fa-regular fa-clock"></i>
-                        Belum ada balasan dari tim pengelola laboratorium. Laporan Anda sedang dalam antrean tindak lanjut.
-                    </div>
-                `;
-            } else {
-                respContainer.innerHTML = fb.responses.map((r, index) => `
-                    <article class="response-entry" style="animation-delay:${index * 0.08}s">
-                        <header>
-                            <span class="who">
-                                ${escapeHtml(r.responder ? r.responder.name : 'Pengelola Lab')}
-                                <span>Tanggapan ${index + 1}</span>
-                            </span>
-                            <time>${new Date(r.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</time>
-                        </header>
-                        <p>${escapeHtml(r.message || r.response || '-')}</p>
-                    </article>
-                `).join('');
-            }
-
-            const modal = document.getElementById('feedbackDetailModal');
-            feedbackModalPreviousOverflow = document.body.style.overflow;
-            modal.classList.remove('hidden');
-            modal.setAttribute('aria-hidden', 'false');
-            document.body.style.overflow = 'hidden';
-            modal.querySelector('button[aria-label="Tutup detail laporan"]')?.focus();
+            Swal.fire({ icon: 'success', title: 'Dibatalkan', text: data.message, timer: 1400, showConfirmButton: false })
+                .then(() => location.reload());
         } catch (err) {
             Swal.fire('Error', err.message, 'error');
         }
     }
 
-    function closeFeedbackDetail() {
-        const modal = document.getElementById('feedbackDetailModal');
+    async function openIssueDetail(issueId) {
+        currentIssueId = issueId;
+        try {
+            Swal.fire({ title: 'Memuat detail...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            const res = await fetch(`/helpdesk/issue/${issueId}`, { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+            Swal.close();
+            if (!res.ok || !data.success) throw new Error(data.message || 'Gagal memuat detail kendala.');
+
+            const issue = data.issue;
+            document.getElementById('modal-ticket-badge').textContent = issue.ticket_code;
+            document.getElementById('modal-title').textContent = issue.subject;
+            document.getElementById('modal-type-badge').textContent = issue.category_label || 'Lainnya';
+            document.getElementById('modal-lab-info').textContent = issue.lab_name + (issue.location_note ? ` - ${issue.location_note}` : '');
+            document.getElementById('modal-created-at').textContent = new Date(issue.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+            document.getElementById('modal-description').textContent = issue.description;
+
+            const badgeMap = {
+                OPEN: 'hx-tag--mute',
+                IN_PROGRESS: 'hx-tag--orange',
+                WAITING_EXTERNAL: 'hx-tag--orange',
+                RESOLVED: 'hx-tag--ok',
+                CLOSED: 'hx-tag--ok',
+                REJECTED: 'hx-tag--bad',
+            };
+            const stBadge = document.getElementById('modal-status-badge');
+            stBadge.textContent = issue.external_target && issue.status === 'WAITING_EXTERNAL'
+                ? `Diteruskan ke ${issue.external_target}`
+                : issue.status_label;
+            stBadge.className = `hx-tag ${badgeMap[issue.status] || 'hx-tag--mute'}`;
+
+            const rejBox = document.getElementById('modal-rejection-box');
+            if (issue.rejection_reason) {
+                rejBox.classList.remove('hidden');
+                document.getElementById('modal-rejection-text').textContent = issue.rejection_reason;
+            } else {
+                rejBox.classList.add('hidden');
+            }
+
+            const respContainer = document.getElementById('modal-responses-container');
+            const count = issue.responses?.length || 0;
+            document.getElementById('modal-response-count').textContent = `${count} balasan`;
+            if (count === 0) {
+                respContainer.innerHTML = `<div class="response-empty"><i class="fa-regular fa-clock"></i>Belum ada balasan dari staf laboratorium.</div>`;
+            } else {
+                respContainer.innerHTML = issue.responses.map((r, index) => `
+                    <article class="response-entry" style="animation-delay:${index * 0.05}s">
+                        <header>
+                            <span class="who">
+                                ${escapeHtml(r.sender_name)}
+                                ${r.status_change_label ? `<span>${escapeHtml(r.status_change_label)}</span>` : ''}
+                            </span>
+                            <time>${new Date(r.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</time>
+                        </header>
+                        <p>${escapeHtml(r.message)}</p>
+                    </article>
+                `).join('');
+            }
+
+            const replyForm = document.getElementById('user-issue-reply-form');
+            replyForm.classList.toggle('hidden', !issue.can_reply);
+            document.getElementById('modal-resolved-callout').classList.toggle('hidden', issue.status !== 'RESOLVED');
+            document.getElementById('user-reply-message').value = '';
+            document.getElementById('btn-confirm-close-issue').classList.toggle('hidden', !issue.can_close);
+
+            const modal = document.getElementById('issueDetailModal');
+            issueModalPreviousOverflow = document.body.style.overflow;
+            modal.classList.remove('hidden');
+            modal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+        } catch (err) {
+            Swal.fire('Error', err.message, 'error');
+        }
+    }
+
+    async function confirmCloseIssue() {
+        if (!currentIssueId) return;
+        const ok = await Swal.fire({
+            title: 'Konfirmasi Selesai?',
+            text: 'Tiket kendala lab akan ditandai selesai dan ditutup.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#1A2D4A',
+            confirmButtonText: 'Ya, Tutup Tiket',
+            cancelButtonText: 'Batal',
+        });
+        if (!ok.isConfirmed) return;
+
+        try {
+            Swal.fire({ title: 'Menutup tiket...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            const res = await fetch(`/helpdesk/issue/${currentIssueId}/close`, {
+                method: 'PATCH',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.message || 'Gagal menutup tiket.');
+
+            Swal.fire({ icon: 'success', title: 'Ditutup', text: data.message, timer: 1300, showConfirmButton: false })
+                .then(() => location.reload());
+        } catch (err) {
+            Swal.fire('Error', err.message, 'error');
+        }
+    }
+
+    function closeIssueDetail() {
+        const modal = document.getElementById('issueDetailModal');
         modal.classList.add('hidden');
         modal.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = feedbackModalPreviousOverflow;
+        document.body.style.overflow = issueModalPreviousOverflow;
+        currentIssueId = null;
     }
 
     document.addEventListener('keydown', event => {
-        const modal = document.getElementById('feedbackDetailModal');
+        const modal = document.getElementById('issueDetailModal');
         if (event.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
-            closeFeedbackDetail();
+            closeIssueDetail();
         }
     });
 </script>
