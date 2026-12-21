@@ -2,7 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\IssueStatus;
+use App\Enums\RepairStatus;
+use App\Enums\SuggestionStatus;
+use App\Models\LabIssue;
 use App\Models\Labs;
+use App\Models\Repairs_item;
+use App\Models\Suggestion;
+use Illuminate\Support\Facades\Schema;
 use App\Models\Type;
 use App\Models\Items;
 use App\Models\Components;
@@ -20,7 +27,23 @@ class AdminController extends Controller
     public static function dashboard()
     {
         $admin = Auth::user();
-        return view('admin.dashboard', ['name' => $admin->name, 'unit' => $admin->unit->name]);
+        $helpdeskSummary = [
+            'pending_repairs' => Schema::hasTable('repairs_items')
+                ? Repairs_item::where('status', RepairStatus::PENDING->value)->count()
+                : 0,
+            'open_issues' => Schema::hasTable('lab_issues')
+                ? LabIssue::where('status', IssueStatus::OPEN->value)->count()
+                : 0,
+            'submitted_suggestions' => Schema::hasTable('suggestions')
+                ? Suggestion::where('status', SuggestionStatus::SUBMITTED->value)->count()
+                : 0,
+        ];
+
+        return view('admin.dashboard', [
+            'name' => $admin->name,
+            'unit' => $admin->unit->name,
+            'helpdeskSummary' => $helpdeskSummary,
+        ]);
     }
 
     public static function labs()
@@ -60,7 +83,7 @@ class AdminController extends Controller
             'desk.lab:id,name',
             'lab:id,name',
             'repairs' => function ($q) {
-                $q->whereIn('repairs_items.status', [0, 1]);
+                $q->whereIn('repairs_items.status', RepairStatus::activeValues());
             },
         ]);
 
@@ -88,13 +111,13 @@ class AdminController extends Controller
         }
         if ($condition !== null && $condition !== '') {
             if ($condition === 'pending_repair') {
-                $itemsQuery->whereHas('repairs', fn ($q) => $q->where('repairs_items.status', 0))
-                    ->whereDoesntHave('repairs', fn ($q) => $q->where('repairs_items.status', 1));
+                $itemsQuery->whereHas('repairs', fn ($q) => $q->where('repairs_items.status', RepairStatus::PENDING->value))
+                    ->whereDoesntHave('repairs', fn ($q) => $q->whereIn('repairs_items.status', [RepairStatus::IN_PROGRESS->value, RepairStatus::WAITING_EXTERNAL->value]));
             } elseif ($condition === 'under_repair') {
-                $itemsQuery->whereHas('repairs', fn ($q) => $q->where('repairs_items.status', 1));
+                $itemsQuery->whereHas('repairs', fn ($q) => $q->whereIn('repairs_items.status', [RepairStatus::IN_PROGRESS->value, RepairStatus::WAITING_EXTERNAL->value]));
             } elseif (in_array($condition, ['0', '1'], true)) {
                 $itemsQuery->where('condition', (int) $condition)
-                    ->whereDoesntHave('repairs', fn ($q) => $q->whereIn('repairs_items.status', [0, 1]));
+                    ->whereDoesntHave('repairs', fn ($q) => $q->whereIn('repairs_items.status', RepairStatus::activeValues()));
             }
         }
         if ($specValId) {
@@ -117,10 +140,10 @@ class AdminController extends Controller
             'item.desk:id,lab_id,location',
             'item.desk.lab:id,name',
             'repairs' => function ($q) {
-                $q->whereIn('repairs_items.status', [0, 1]);
+                $q->whereIn('repairs_items.status', RepairStatus::activeValues());
             },
             'item.repairs' => function ($q) {
-                $q->whereIn('repairs_items.status', [0, 1]);
+                $q->whereIn('repairs_items.status', RepairStatus::activeValues());
             },
         ]);
 
@@ -144,17 +167,17 @@ class AdminController extends Controller
         }
         if ($condition !== null && $condition !== '') {
             if ($condition === 'pending_repair') {
-                $componentsQuery->whereHas('repairs', fn ($q) => $q->where('repairs_items.status', 0))
-                    ->whereDoesntHave('repairs', fn ($q) => $q->where('repairs_items.status', 1));
+                $componentsQuery->whereHas('repairs', fn ($q) => $q->where('repairs_items.status', RepairStatus::PENDING->value))
+                    ->whereDoesntHave('repairs', fn ($q) => $q->whereIn('repairs_items.status', [RepairStatus::IN_PROGRESS->value, RepairStatus::WAITING_EXTERNAL->value]));
             } elseif ($condition === 'under_repair') {
-                $componentsQuery->whereHas('repairs', fn ($q) => $q->where('repairs_items.status', 1));
+                $componentsQuery->whereHas('repairs', fn ($q) => $q->whereIn('repairs_items.status', [RepairStatus::IN_PROGRESS->value, RepairStatus::WAITING_EXTERNAL->value]));
             } elseif ($condition === 'parent_pending_repair') {
-                $componentsQuery->whereHas('item.repairs', fn ($q) => $q->where('repairs_items.status', 0));
+                $componentsQuery->whereHas('item.repairs', fn ($q) => $q->where('repairs_items.status', RepairStatus::PENDING->value));
             } elseif ($condition === 'parent_under_repair') {
-                $componentsQuery->whereHas('item.repairs', fn ($q) => $q->where('repairs_items.status', 1));
+                $componentsQuery->whereHas('item.repairs', fn ($q) => $q->whereIn('repairs_items.status', [RepairStatus::IN_PROGRESS->value, RepairStatus::WAITING_EXTERNAL->value]));
             } elseif (in_array($condition, ['0', '1'], true)) {
                 $componentsQuery->where('condition', (int) $condition)
-                    ->whereDoesntHave('repairs', fn ($q) => $q->whereIn('repairs_items.status', [0, 1]));
+                    ->whereDoesntHave('repairs', fn ($q) => $q->whereIn('repairs_items.status', RepairStatus::activeValues()));
             }
         }
         if ($specValId) {
