@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RepairStatus;
 use App\Models\Labs;
 use App\Models\Items;
 use App\Models\Period;
@@ -228,13 +229,16 @@ class BookingController extends Controller
             $booking = $this->createBooking($request, $period['data']->id);
 
             $requiredTypes = ['MONITOR', 'MOUSE', 'KEYBOARD', 'CPU'];
+            $activeRepair = fn ($query) => $query
+                ->whereIn('repairs_items.status', RepairStatus::activeValues())
+                ->whereNull('repairs_items.completed_at');
 
             foreach ($request->sets as $setRequest) {
                 $lab = Labs::find($setRequest['lab_id']);
                 $availableSets = [];
 
                 // Check desks
-                $desks = $lab->desks()->with(['items.type', 'items.repairs'])->get();
+                $desks = $lab->desks()->with(['items.type', 'items.repairs' => $activeRepair])->get();
                 foreach ($desks as $desk) {
                     $items = $desk->items;
                     if ($items->count() < 4) continue;
@@ -256,12 +260,12 @@ class BookingController extends Controller
 
                 // Check lab storage if not enough
                 if (count($availableSets) < $setRequest['quantity']) {
-                    $storageItems = $lab->items()->with(['type', 'repairs'])
+                    $storageItems = $lab->items()->with(['type', 'repairs' => $activeRepair])
                         ->whereIn('type_id', function ($q) use ($requiredTypes) {
                             $q->select('id')->from('types')->whereIn('name', $requiredTypes);
                         })
                         ->where('condition', 1)
-                        ->whereDoesntHave('repairs')
+                        ->whereDoesntHave('repairs', $activeRepair)
                         ->get();
 
                     $grouped = $storageItems->groupBy('type.name');
@@ -358,7 +362,7 @@ class BookingController extends Controller
                         throw new \Exception("Item {$item->name} tidak dalam kondisi baik.");
                     }
 
-                    if ($item->repairs->isNotEmpty()) {
+                    if ($item->repairs()->whereIn('repairs_items.status', RepairStatus::activeValues())->whereNull('repairs_items.completed_at')->exists()) {
                         throw new \Exception("Item {$item->name} sedang dalam perbaikan.");
                     }
 
@@ -380,6 +384,10 @@ class BookingController extends Controller
 
                     if ($component->condition != 1) {
                         throw new \Exception("Component {$component->name} tidak dalam kondisi baik.");
+                    }
+
+                    if ($component->repairs()->whereIn('repairs_items.status', RepairStatus::activeValues())->whereNull('repairs_items.completed_at')->exists()) {
+                        throw new \Exception("Component {$component->name} sedang dalam perbaikan.");
                     }
 
                     if ($this->isBookableConflict('App\\Models\\Components', $componentId, $request->borrowed_at, $request->return_deadline_at, true)) {
