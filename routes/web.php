@@ -39,13 +39,6 @@ Route::get('/processLogin/auth/google', [UnitController::class, 'processLogin'])
 Route::get('/auth/google/callback', [UnitController::class, 'routeAdmin'])->name('user.processRouting');
 Route::get('/logout', [UnitController::class, 'logout'])->name('user.logout');
 
-Route::get('/dev-login', function () {
-    $user = \App\Models\User::where('email', 'c14240157@john.petra.ac.id')->first();
-    \Illuminate\Support\Facades\Auth::login($user);
-    request()->session()->regenerate();
-    return redirect()->route('admin.dashboard');
-});
-
 Route::middleware(['auth.permission'])->group(function () {
     Route::get('/booking', [BookingController::class, 'formBooking'])->name('user.booking.form');
     Route::post('/booking', [BookingController::class, 'storeBooking'])->name('user.booking.request');
@@ -198,6 +191,7 @@ Route::middleware(['auth.permission'])->group(function () {
         // Funding
         Route::get('/funding', [FundingController::class, 'viewFunding'])->name('admin.funding');
         Route::post('/funding/store', [FundingController::class, 'storeData'])->name('admin.funding.store');
+        Route::post('/funding/store-batch', [FundingController::class, 'storeBatchData'])->name('admin.funding.storeBatch');
         Route::delete('/funding/{transaction}', [FundingController::class, 'destroy'])->name('admin.funding.destroy');
         Route::put('/funding/{transaction}/edit', [FundingController::class, 'editData'])->name('admin.funding.edit');
         Route::get('/funding/{transaction}/receipt', [FundingController::class, 'showReceipt'])->name('admin.funding.receipt');
