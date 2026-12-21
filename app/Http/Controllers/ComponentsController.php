@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RepairStatus;
 use App\Models\Components;
 use App\Models\Repairs_item;
+use App\Notifications\HelpdeskEmailNotification;
+use App\Support\HelpdeskNotifier;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -29,7 +33,7 @@ class ComponentsController extends Controller
             if ($component->condition == 0) {
                 $ongoingRepair = Repairs_item::where('itemable_id', $component->id)
                     ->where('itemable_type', Components::class)
-                    ->whereIn('status', [0, 1])
+                    ->whereIn('status', RepairStatus::activeValues())
                     ->whereNull('completed_at')
                     ->with('repair')
                     ->first();
@@ -43,7 +47,7 @@ class ComponentsController extends Controller
                             'repair_id' => $ongoingRepair->repair_id,
                             'itemable_id' => $component->id,
                             'issue_description' => $ongoingRepair->issue_description,
-                            'repair_url' => route('admin.repairs.index')
+                            'repair_url' => route('admin.repairs')
                         ]
                     ], 422);
                 }
@@ -70,14 +74,14 @@ class ComponentsController extends Controller
         $validated = $request->validate([
             'repair_id' => 'required|uuid|exists:repairs,id',
             'is_successful' => 'required|boolean',
-            'repair_notes' => 'nullable|string|max:255'
+            'repair_notes' => 'nullable|string|max:1000'
         ]);
 
         try {
             $repairItem = Repairs_item::where('repair_id', $validated['repair_id'])
                 ->where('itemable_id', $component->id)
                 ->where('itemable_type', Components::class)
-                ->where('status', 1)
+                ->whereIn('status', RepairStatus::activeValues())
                 ->first();
 
             if (!$repairItem) {
@@ -86,18 +90,39 @@ class ComponentsController extends Controller
 
             DB::beginTransaction();
 
+            $newStatus = $validated['is_successful'] ? RepairStatus::FIXED : RepairStatus::UNREPAIRABLE;
             $repairItem->update([
-                'status' => 2,
-                'is_successful' => $validated['is_successful'],
+                'status' => $newStatus->value,
                 'repair_notes' => $validated['repair_notes'] ?? null,
-                'completed_at' => now('Asia/Jakarta')
+                'completed_at' => now('Asia/Jakarta'),
             ]);
 
-            if ($validated['is_successful']) {
-                $component->update(['condition' => 1]);
-            }
+            $component->update(['condition' => $validated['is_successful'] ? 1 : 0]);
 
             DB::commit();
+
+            $repairItem->loadMissing('repair.reporter');
+            $ticketCode = $repairItem->repair?->ticket_code ?: ($repairItem->repair?->name ?? 'Repair');
+            $lines = [
+                "Terdapat pembaruan status pada tiket perbaikan {$ticketCode}:",
+                "- {$component->name}: {$newStatus->userLabel()}",
+            ];
+            $notes = trim((string) ($validated['repair_notes'] ?? ''));
+            if ($notes !== '') {
+                $lines[] = "Catatan teknisi: {$notes}";
+            }
+            HelpdeskNotifier::send(
+                $repairItem->repair?->reporter,
+                new HelpdeskEmailNotification(
+                    event: 'repair.status_updated',
+                    ticketCode: $ticketCode,
+                    emailSubject: "[Helpdesk] Pembaruan Status Perbaikan: {$ticketCode}",
+                    lines: $lines,
+                    actionText: 'Lihat Riwayat Perbaikan',
+                    actionUrl: route('user.helpdesk.history', ['tab' => 'repair']),
+                ),
+                Auth::id() ? (string) Auth::id() : null,
+            );
 
             return response()->json([
                 'success' => true,
