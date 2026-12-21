@@ -87,7 +87,7 @@ class Items extends Model
             'itemable_id',
             'repair_id'
         )
-            ->withPivot(['id', 'started_at', 'completed_at', 'issue_description', 'status', 'is_successful', 'repair_notes'])
+            ->withPivot(Repair::PIVOT_COLUMNS)
             ->using(Repairs_item::class);
     }
 
