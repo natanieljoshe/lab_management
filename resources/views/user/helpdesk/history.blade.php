@@ -251,7 +251,8 @@
                     <h3>Belum ada riwayat perbaikan</h3>
                     <p>Anda belum pernah mengajukan laporan perbaikan perangkat lab.</p>
                     <a href="{{ route('user.helpdesk.index') }}" class="hx-btn">
-                        Laporkan Kerusakan Sekarang <i class="fa-solid fa-arrow-right-long arrow"></i>
+                        <span>Laporkan Kerusakan Sekarang</span>
+                        <i class="fa-solid fa-arrow-right-long arrow"></i>
                     </a>
                 </div>
             @else
@@ -417,7 +418,8 @@
                     <h3>Belum ada tiket keluhan atau saran</h3>
                     <p>Punya masukan atau kendala fasilitas? Jangan ragu untuk menyampaikannya ke pengelola lab.</p>
                     <a href="{{ route('user.helpdesk.index') }}" class="hx-btn">
-                        Kirim Masukan Sekarang <i class="fa-solid fa-arrow-right-long arrow"></i>
+                        <span>Kirim Masukan Sekarang</span>
+                        <i class="fa-solid fa-arrow-right-long arrow"></i>
                     </a>
                 </div>
             @else
