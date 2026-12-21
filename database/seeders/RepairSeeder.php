@@ -2,13 +2,16 @@
 
 namespace Database\Seeders;
 
+use App\Enums\RepairStatus;
 use App\Models\Repair;
 use App\Models\Repairs_item;
 use App\Models\User;
 use App\Models\Period;
 use App\Models\Items;
 use App\Models\Components;
+use App\Support\TicketCodeGenerator;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class RepairSeeder extends Seeder
 {
@@ -25,50 +28,60 @@ class RepairSeeder extends Seeder
 
         // Create repair records for broken items - increase to 50
         foreach ($brokenItems->take(50) as $item) {
-            $reportedAt = now()->subDays(rand(1, 30));
-            $reporter = $users->random();
-            
-            $repair = Repair::create([
-                'name' => $reporter->name . '_' . $reportedAt->format('Ymd') . '_' . $item->serial_code,
-                'period_id' => $period->id,
-                'reported_by' => $reporter->id,
-            ]);
+            DB::transaction(function () use ($item, $users, $period) {
+                $reportedAt = now()->subDays(rand(1, 30));
+                $reporter = $users->random();
+                $status = $this->getRandomRepairStatus();
 
-            Repairs_item::create([
-                'repair_id' => $repair->id,
-                'itemable_type' => 'App\Models\Items',
-                'itemable_id' => $item->id,
-                'started_at' => $reportedAt->copy()->addDays(rand(1, 3)),
-                'completed_at' => rand(0, 10) > 3 ? $reportedAt->copy()->addDays(rand(4, 10)) : null,
-                'issue_description' => $this->getRandomIssueDescription(),
-                'status' => $this->getRandomRepairStatus(),
-                'is_successful' => rand(0, 10) > 2,
-                'repair_notes' => $this->getRandomRepairNote(),
-            ]);
+                $repair = Repair::create([
+                    'ticket_code' => TicketCodeGenerator::generate('repairs', 'RP'),
+                    'name' => $reporter->name . '_' . $reportedAt->format('Ymd') . '_' . $item->serial_code,
+                    'period_id' => $period->id,
+                    'reported_by' => $reporter->id,
+                ]);
+
+                Repairs_item::create([
+                    'repair_id' => $repair->id,
+                    'itemable_type' => Items::class,
+                    'itemable_id' => $item->id,
+                    'started_at' => $status === RepairStatus::PENDING ? null : $reportedAt->copy()->addDays(rand(1, 3)),
+                    'completed_at' => in_array($status, [RepairStatus::FIXED, RepairStatus::UNREPAIRABLE], true)
+                        ? $reportedAt->copy()->addDays(rand(4, 10))
+                        : null,
+                    'issue_description' => $this->getRandomIssueDescription(),
+                    'status' => $status->value,
+                    'repair_notes' => $this->getRandomRepairNote(),
+                ]);
+            });
         }
 
         // Create repair records for broken components - increase to 50
         foreach ($brokenComponents->take(50) as $component) {
-            $reportedAt = now()->subDays(rand(1, 30));
-            $reporter = $users->random();
-            
-            $repair = Repair::create([
-                'name' => $reporter->name . '_' . $reportedAt->format('Ymd') . '_' . $component->serial_code,
-                'period_id' => $period->id,
-                'reported_by' => $reporter->id,
-            ]);
+            DB::transaction(function () use ($component, $users, $period) {
+                $reportedAt = now()->subDays(rand(1, 30));
+                $reporter = $users->random();
+                $status = $this->getRandomRepairStatus();
 
-            Repairs_item::create([
-                'repair_id' => $repair->id,
-                'itemable_type' => 'App\Models\Components',
-                'itemable_id' => $component->id,
-                'started_at' => $reportedAt->copy()->addDays(rand(1, 3)),
-                'completed_at' => rand(0, 10) > 4 ? $reportedAt->copy()->addDays(rand(4, 10)) : null,
-                'issue_description' => $this->getRandomComponentIssue(),
-                'status' => $this->getRandomRepairStatus(),
-                'is_successful' => rand(0, 10) > 3,
-                'repair_notes' => $this->getRandomRepairNote(),
-            ]);
+                $repair = Repair::create([
+                    'ticket_code' => TicketCodeGenerator::generate('repairs', 'RP'),
+                    'name' => $reporter->name . '_' . $reportedAt->format('Ymd') . '_' . $component->serial_code,
+                    'period_id' => $period->id,
+                    'reported_by' => $reporter->id,
+                ]);
+
+                Repairs_item::create([
+                    'repair_id' => $repair->id,
+                    'itemable_type' => Components::class,
+                    'itemable_id' => $component->id,
+                    'started_at' => $status === RepairStatus::PENDING ? null : $reportedAt->copy()->addDays(rand(1, 3)),
+                    'completed_at' => in_array($status, [RepairStatus::FIXED, RepairStatus::UNREPAIRABLE], true)
+                        ? $reportedAt->copy()->addDays(rand(4, 10))
+                        : null,
+                    'issue_description' => $this->getRandomComponentIssue(),
+                    'status' => $status->value,
+                    'repair_notes' => $this->getRandomRepairNote(),
+                ]);
+            });
         }
     }
     
@@ -124,10 +137,17 @@ class RepairSeeder extends Seeder
         return $issues[array_rand($issues)];
     }
     
-    private function getRandomRepairStatus(): int
+    private function getRandomRepairStatus(): RepairStatus
     {
-        // 1: In Progress, 2: Completed
-        $statuses = [1, 2, 2, 2]; // More completed repairs
+        $statuses = [
+            RepairStatus::PENDING,
+            RepairStatus::IN_PROGRESS,
+            RepairStatus::WAITING_EXTERNAL,
+            RepairStatus::FIXED,
+            RepairStatus::FIXED,
+            RepairStatus::UNREPAIRABLE,
+        ];
+
         return $statuses[array_rand($statuses)];
     }
 }
