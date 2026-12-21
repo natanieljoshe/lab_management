@@ -114,9 +114,14 @@ class Labs extends Model
         return $this->hasMany(LabSession::class, 'lab_id');
     }
 
-    public function feedbacks()
+    public function labIssues()
     {
-        return $this->hasMany(Feedback::class, 'lab_id');
+        return $this->hasMany(LabIssue::class, 'lab_id');
+    }
+
+    public function suggestions()
+    {
+        return $this->hasMany(Suggestion::class, 'lab_id');
     }
 
     public function fundTransactions()
