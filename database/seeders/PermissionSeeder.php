@@ -22,10 +22,15 @@ class PermissionSeeder extends Seeder
             ],
             'Helpdesk System' => [
                 ['name' => 'View Helpdesk Form', 'route' => 'user.helpdesk.index', 'action' => 'GET'],
+                ['name' => 'View Active Lab Issues', 'route' => 'user.helpdesk.activeIssues', 'action' => 'GET'],
                 ['name' => 'Submit Repair Request', 'route' => 'user.helpdesk.repair.store', 'action' => 'POST'],
-                ['name' => 'Submit Feedback', 'route' => 'user.helpdesk.feedback.store', 'action' => 'POST'],
+                ['name' => 'Cancel Pending Repair Item', 'route' => 'user.helpdesk.repair.cancel', 'action' => 'PATCH'],
+                ['name' => 'Submit Lab Issue', 'route' => 'user.helpdesk.issue.store', 'action' => 'POST'],
+                ['name' => 'View Lab Issue Detail', 'route' => 'user.helpdesk.issue.detail', 'action' => 'GET'],
+                ['name' => 'Reply Lab Issue', 'route' => 'user.helpdesk.issue.reply', 'action' => 'POST'],
+                ['name' => 'Close Resolved Lab Issue', 'route' => 'user.helpdesk.issue.close', 'action' => 'PATCH'],
+                ['name' => 'Submit Suggestion', 'route' => 'user.helpdesk.suggestion.store', 'action' => 'POST'],
                 ['name' => 'View Helpdesk History', 'route' => 'user.helpdesk.history', 'action' => 'GET'],
-                ['name' => 'View Feedback Detail', 'route' => 'user.helpdesk.feedback.detail', 'action' => 'GET'],
             ],
             'Public Resources' => [
                 ['name' => 'View Labs List', 'route' => 'user.get.labs', 'action' => 'GET'],
@@ -57,16 +62,21 @@ class PermissionSeeder extends Seeder
                 ['name' => 'Attach Item to Desk', 'route' => 'admin.items.attachToDesk', 'action' => 'POST'],
             ],
             'Repair Management' => [
+                ['name' => 'View Repairs Index', 'route' => 'admin.repairs.index', 'action' => 'GET'],
                 ['name' => 'View Repairs List', 'route' => 'admin.repairs', 'action' => 'GET'],
                 ['name' => 'Update Repair Status', 'route' => 'admin.repairs.updateStatus', 'action' => 'PATCH'],
                 ['name' => 'Apply/Report Repair', 'route' => 'admin.items.repair', 'action' => 'POST'],
             ],
-            'Feedback Management' => [
-                ['name' => 'View Feedbacks List', 'route' => 'admin.feedbacks.index', 'action' => 'GET'],
-                ['name' => 'View Feedback Details', 'route' => 'admin.feedbacks.show', 'action' => 'GET'],
-                ['name' => 'Respond to Feedback', 'route' => 'admin.feedbacks.respond', 'action' => 'POST'],
-                ['name' => 'Assign Feedback', 'route' => 'admin.feedbacks.assign', 'action' => 'PATCH'],
-                ['name' => 'Update Feedback Status', 'route' => 'admin.feedbacks.updateStatus', 'action' => 'PATCH'],
+            'Lab Issue Management' => [
+                ['name' => 'View Lab Issues List', 'route' => 'admin.lab-issues.index', 'action' => 'GET'],
+                ['name' => 'View Lab Issue Details', 'route' => 'admin.lab-issues.show', 'action' => 'GET'],
+                ['name' => 'Respond to Lab Issue', 'route' => 'admin.lab-issues.respond', 'action' => 'POST'],
+                ['name' => 'Update Lab Issue Status', 'route' => 'admin.lab-issues.updateStatus', 'action' => 'PATCH'],
+            ],
+            'Suggestion Management' => [
+                ['name' => 'View Suggestions List', 'route' => 'admin.suggestions.index', 'action' => 'GET'],
+                ['name' => 'View Suggestion Details', 'route' => 'admin.suggestions.show', 'action' => 'GET'],
+                ['name' => 'Review Suggestion', 'route' => 'admin.suggestions.review', 'action' => 'PATCH'],
             ],
             'Access Management' => [
                 ['name' => 'View Permissions', 'route' => 'admin.permissions', 'action' => 'GET'],
@@ -131,6 +141,19 @@ class PermissionSeeder extends Seeder
                 $allCreatedPermissions[] = $permission->id;
             }
         }
+
+        Permission::whereIn('route', [
+            'user.helpdesk.feedback.store',
+            'user.helpdesk.feedback.detail',
+            'admin.feedbacks.index',
+            'admin.feedbacks.show',
+            'admin.feedbacks.respond',
+            'admin.feedbacks.assign',
+            'admin.feedbacks.updateStatus',
+        ])->delete();
+        Permission_group::where('name', 'Feedback Management')
+            ->whereDoesntHave('permissions')
+            ->delete();
 
         $adminUnit = Unit::where('name', 'ADMIN')->first();
         if (! $adminUnit) {
