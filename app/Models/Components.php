@@ -74,7 +74,7 @@ class Components extends Model
             'itemable_id',
             'repair_id'
         )
-            ->withPivot('id')
+            ->withPivot(Repair::PIVOT_COLUMNS)
             ->using(Repairs_item::class);
     }
 
