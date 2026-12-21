@@ -13,7 +13,7 @@ use App\Models\Repairs_item;
 use App\Models\SpecAttributes;
 use App\Models\Type;
 use App\Models\User;
-use App\Notifications\HelpdeskEmailNotification;
+use App\Mail\HelpdeskMail;
 use App\Support\HelpdeskNotifier;
 use App\Support\TicketCodeGenerator;
 use Illuminate\Http\Request;
@@ -213,7 +213,7 @@ class RepairController extends Controller
             }
             HelpdeskNotifier::send(
                 HelpdeskNotifier::adminRecipients(),
-                new HelpdeskEmailNotification(
+                new HelpdeskMail(
                     event: 'repair.created',
                     ticketCode: $ticketCode,
                     emailSubject: "[Helpdesk] Tiket Perbaikan Baru: {$ticketCode}",
@@ -314,7 +314,7 @@ class RepairController extends Controller
                 );
                 HelpdeskNotifier::send(
                     $repair->reporter,
-                    new HelpdeskEmailNotification(
+                    new HelpdeskMail(
                         event: 'repair.status_updated',
                         ticketCode: $ticketCode,
                         emailSubject: "[Helpdesk] Pembaruan Status Perbaikan: {$ticketCode}",

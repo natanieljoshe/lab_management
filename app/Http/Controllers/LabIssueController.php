@@ -10,7 +10,7 @@ use App\Models\LabIssueResponse;
 use App\Models\Labs;
 use App\Models\Period;
 use App\Models\User;
-use App\Notifications\HelpdeskEmailNotification;
+use App\Mail\HelpdeskMail;
 use App\Support\HelpdeskNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -163,7 +163,7 @@ class LabIssueController extends Controller
                 }
                 HelpdeskNotifier::send(
                     $fresh->reporter,
-                    new HelpdeskEmailNotification(
+                    new HelpdeskMail(
                         event: 'issue.staff_replied',
                         ticketCode: $fresh->ticket_code,
                         emailSubject: "[Helpdesk] Tanggapan Kendala Lab: {$fresh->ticket_code}",
@@ -244,7 +244,7 @@ class LabIssueController extends Controller
                 }
                 HelpdeskNotifier::send(
                     $fresh->reporter,
-                    new HelpdeskEmailNotification(
+                    new HelpdeskMail(
                         event: 'issue.status_updated',
                         ticketCode: $fresh->ticket_code,
                         emailSubject: "[Helpdesk] Pembaruan Status Kendala Lab: {$fresh->ticket_code}",

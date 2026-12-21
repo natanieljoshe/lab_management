@@ -7,7 +7,7 @@ use App\Enums\SuggestionStatus;
 use App\Models\Labs;
 use App\Models\Period;
 use App\Models\Suggestion;
-use App\Notifications\HelpdeskEmailNotification;
+use App\Mail\HelpdeskMail;
 use App\Support\HelpdeskNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -134,7 +134,7 @@ class SuggestionController extends Controller
                 }
                 HelpdeskNotifier::send(
                     $suggestion->reporter,
-                    new HelpdeskEmailNotification(
+                    new HelpdeskMail(
                         event: 'suggestion.reviewed',
                         ticketCode: $suggestion->ticket_code,
                         emailSubject: "[Helpdesk] Keputusan Saran: {$suggestion->ticket_code}",

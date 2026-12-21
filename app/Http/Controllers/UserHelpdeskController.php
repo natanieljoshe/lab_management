@@ -16,7 +16,7 @@ use App\Models\Repairs_item;
 use App\Models\LabIssue;
 use App\Models\LabIssueResponse;
 use App\Models\Suggestion;
-use App\Notifications\HelpdeskEmailNotification;
+use App\Mail\HelpdeskMail;
 use App\Support\HelpdeskNotifier;
 use App\Support\TicketCodeGenerator;
 use Illuminate\Http\Request;
@@ -234,7 +234,7 @@ class UserHelpdeskController extends Controller
             }
             HelpdeskNotifier::send(
                 HelpdeskNotifier::adminRecipients(),
-                new HelpdeskEmailNotification(
+                new HelpdeskMail(
                     event: 'repair.created',
                     ticketCode: $ticketCode,
                     emailSubject: "[Helpdesk] Tiket Perbaikan Baru: {$ticketCode}",
@@ -319,7 +319,7 @@ class UserHelpdeskController extends Controller
             $recipients = $repairItem->assignee ?: HelpdeskNotifier::adminRecipients();
             HelpdeskNotifier::send(
                 $recipients,
-                new HelpdeskEmailNotification(
+                new HelpdeskMail(
                     event: 'repair.item_cancelled',
                     ticketCode: $ticketCode,
                     emailSubject: "[Helpdesk] Laporan Perbaikan Dibatalkan: {$ticketCode}",
@@ -427,7 +427,7 @@ class UserHelpdeskController extends Controller
                 . ($issue->location_note ? " - {$issue->location_note}" : '');
             HelpdeskNotifier::send(
                 HelpdeskNotifier::adminRecipients(),
-                new HelpdeskEmailNotification(
+                new HelpdeskMail(
                     event: 'issue.created',
                     ticketCode: $issue->ticket_code,
                     emailSubject: "[Helpdesk] Kendala Lab Baru: {$issue->ticket_code}",
@@ -567,7 +567,7 @@ class UserHelpdeskController extends Controller
             $lines[] = 'Pesan: ' . trim($validated['message']);
             HelpdeskNotifier::send(
                 $recipients,
-                new HelpdeskEmailNotification(
+                new HelpdeskMail(
                     event: 'issue.reporter_replied',
                     ticketCode: $labIssue->ticket_code,
                     emailSubject: $reopened
@@ -620,7 +620,7 @@ class UserHelpdeskController extends Controller
         $recipients = $labIssue->assignee ?: HelpdeskNotifier::adminRecipients();
         HelpdeskNotifier::send(
             $recipients,
-            new HelpdeskEmailNotification(
+            new HelpdeskMail(
                 event: 'issue.closed',
                 ticketCode: $labIssue->ticket_code,
                 emailSubject: "[Helpdesk] Kendala Lab Ditutup Pelapor: {$labIssue->ticket_code}",
@@ -684,7 +684,7 @@ class UserHelpdeskController extends Controller
             $reporterName = Auth::user()?->name ?? 'Pengguna';
             HelpdeskNotifier::send(
                 HelpdeskNotifier::adminRecipients(),
-                new HelpdeskEmailNotification(
+                new HelpdeskMail(
                     event: 'suggestion.created',
                     ticketCode: $suggestion->ticket_code,
                     emailSubject: "[Helpdesk] Saran Baru: {$suggestion->ticket_code}",

@@ -2,10 +2,11 @@
 
 namespace App\Support;
 
+use App\Mail\HelpdeskMail;
 use App\Models\User;
-use App\Notifications\HelpdeskEmailNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class HelpdeskNotifier
 {
@@ -18,11 +19,11 @@ class HelpdeskNotifier
     }
 
     /**
-     * Send email notification safely without failing the HTTP request on mailer errors.
+     * Send email safely without failing the HTTP request on mailer errors.
      *
      * @param iterable<int, User|null>|User|null $recipients
      */
-    public static function send(iterable|User|null $recipients, HelpdeskEmailNotification $notification, ?string $excludeUserId = null): void
+    public static function send(iterable|User|null $recipients, HelpdeskMail $mail, ?string $excludeUserId = null): void
     {
         if ($recipients === null) {
             return;
@@ -58,11 +59,11 @@ class HelpdeskNotifier
             $seenEmails[$email] = true;
 
             try {
-                $user->notify($notification);
+                Mail::to($email)->send($mail->withRecipientName((string) ($user->name ?? 'Pengguna')));
             } catch (\Throwable $e) {
-                Log::error('Gagal mengirim notifikasi email Helpdesk: ' . $e->getMessage(), [
-                    'event' => $notification->event,
-                    'ticket_code' => $notification->ticketCode,
+                Log::error('Gagal mengirim email Helpdesk: ' . $e->getMessage(), [
+                    'event' => $mail->event,
+                    'ticket_code' => $mail->ticketCode,
                     'recipient_id' => $user->id,
                 ]);
             }

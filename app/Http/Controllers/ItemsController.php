@@ -14,7 +14,7 @@ use App\Models\SpecSetValue;
 use Illuminate\Http\Request;
 use App\Models\SpecAttributes;
 use App\Models\Repairs_item;
-use App\Notifications\HelpdeskEmailNotification;
+use App\Mail\HelpdeskMail;
 use App\Support\HelpdeskNotifier;
 use function Pest\Laravel\json;
 use Illuminate\Support\Facades\Auth;
@@ -499,7 +499,7 @@ class ItemsController extends Controller
             }
             HelpdeskNotifier::send(
                 $repairItem->repair?->reporter,
-                new HelpdeskEmailNotification(
+                new HelpdeskMail(
                     event: 'repair.status_updated',
                     ticketCode: $ticketCode,
                     emailSubject: "[Helpdesk] Pembaruan Status Perbaikan: {$ticketCode}",
