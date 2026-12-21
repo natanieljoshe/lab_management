@@ -53,14 +53,19 @@ class User extends Authenticatable
         return $this->hasMany(Schedule::class, 'pic_id');
     }
 
-    public function reportedFeedbacks()
+    public function labIssues()
     {
-        return $this->hasMany(Feedback::class, 'reporter_id');
+        return $this->hasMany(LabIssue::class, 'reporter_id');
     }
 
-    public function feedbackResponses()
+    public function labIssueResponses()
     {
-        return $this->hasMany(FeedbackResponse::class, 'responder_id');
+        return $this->hasMany(LabIssueResponse::class, 'sender_id');
+    }
+
+    public function suggestions()
+    {
+        return $this->hasMany(Suggestion::class, 'reporter_id');
     }
 
     public function recordedFundTransactions()
