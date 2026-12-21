@@ -84,11 +84,11 @@
                     <tbody class="bg-white divide-y divide-gray-200">
                         @forelse ($sets as $set)
                             @php
-                                $allAttached = $set->items->every(fn($i) => $i->desk_id !== null);
+                                $allAttached = $set->items->isNotEmpty() && $set->items->every(fn($i) => $i->desk_id !== null);
                                 $locations = $set->items
                                     ->map(
                                         fn($i) => $i->desk
-                                            ? $i->desk->lab->name . ' - ' . $i->desk->location
+                                            ? ($i->desk->lab->name ?? 'N/A') . ' - ' . $i->desk->location
                                             : 'Belum Terpasang',
                                     )
                                     ->unique();

@@ -240,12 +240,17 @@ class PublicScheduleController extends Controller
             ->filter(fn ($s) => in_array(strtolower($s['status'] ?? ''), ['placed', 'scheduled']))
             ->map(function ($s) use ($sections, $roomsById) {
                 $sec = $sections->get($s['class_section_id']);
+                if (! $sec || ! $sec->course) {
+                    return null;
+                }
                 $roomId = $s['lab_id'] ?? $s['room_id'] ?? null;
                 $room = $roomsById->get($roomId);
 
                 return (object) [
                     'id' => $s['id'],
                     'type' => $s['type'] ?? strtolower($s['session_type'] ?? 'praktikum'),
+                    'group_label' => $s['group_label'] ?? null,
+                    'enrollment' => $s['enrollment'] ?? null,
                     'day' => $s['day'] ?? (isset($s['day_of_week']) ? [1=>'Senin',2=>'Selasa',3=>'Rabu',4=>'Kamis',5=>'Jumat',6=>'Sabtu',0=>'Minggu'][$s['day_of_week']] ?? 'Senin' : 'Senin'),
                     'start_min' => (int) $s['start_min'],
                     'end_min' => (int) $s['end_min'],
@@ -257,6 +262,7 @@ class PublicScheduleController extends Controller
                     'is_manual_placed' => $s['is_manual_placed'] ?? false,
                 ];
             })
+            ->filter()
             ->values();
     }
 }

@@ -33,7 +33,7 @@
             <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
                 <div>
                     <p class="text-xs uppercase tracking-wider font-semibold text-gray-500">Sisa Saldo Kas</p>
-                    <p class="text-2xl font-bold text-indigo-600 mt-1">{{ $balance_formatted }}</p>
+                    <p id="summary-balance" class="text-2xl font-bold text-indigo-600 mt-1">{{ $balance_formatted }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -45,7 +45,7 @@
             <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
                 <div>
                     <p class="text-xs uppercase tracking-wider font-semibold text-gray-500">Total Pemasukan</p>
-                    <p class="text-2xl font-bold text-emerald-600 mt-1">{{ $total_income_formatted }}</p>
+                    <p id="summary-income" class="text-2xl font-bold text-emerald-600 mt-1">{{ $total_income_formatted }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -57,7 +57,7 @@
             <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
                 <div>
                     <p class="text-xs uppercase tracking-wider font-semibold text-gray-500">Total Pengeluaran</p>
-                    <p class="text-2xl font-bold text-rose-600 mt-1">{{ $total_expense_formatted }}</p>
+                    <p id="summary-expense" class="text-2xl font-bold text-rose-600 mt-1">{{ $total_expense_formatted }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-full bg-rose-100 flex items-center justify-center text-rose-600">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -85,8 +85,19 @@
                 </div>
             </div>
 
-            {{-- Filter Grid (Tanggal Awal/Akhir, Tipe, Kategori, Lab) --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 pt-1">
+            {{-- Filter Grid (Periode, Tanggal Awal/Akhir, Tipe, Kategori, Lab) --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 pt-1">
+                {{-- Periode Akademik --}}
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Periode</label>
+                    <select id="filter-period" onchange="applyFilters()" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <option value="">Semua Periode</option>
+                        @foreach ($periods as $p)
+                            <option value="{{ $p->id }}">{{ $p->academic_year }} - {{ $p->semester }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 {{-- Tanggal Awal --}}
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Dari Tanggal</label>
@@ -160,6 +171,8 @@
                                 $itemType = $t->category->type ?? $t->type;
                             @endphp
                             <tr class="hover:bg-gray-50 transition transaction-row"
+                                data-period="{{ $t->period_id }}"
+                                data-amount="{{ (float) $t->amount }}"
                                 data-type="{{ $itemType }}"
                                 data-category="{{ $t->category_id }}"
                                 data-lab="{{ $t->lab_id }}"
@@ -693,8 +706,14 @@
     // -------------------------------------------------------------
     // 3. FILTER & SEARCH CLIENT-SIDE PADA TABEL
     // -------------------------------------------------------------
+    function formatRupiah(amount) {
+        const sign = amount < 0 ? '-' : '';
+        return sign + 'Rp ' + Math.abs(Math.round(amount)).toLocaleString('id-ID');
+    }
+
     function applyFilters() {
         const searchVal = (document.getElementById('filter-search').value || '').toLowerCase().trim();
+        const periodVal = document.getElementById('filter-period')?.value || '';
         const startDate = document.getElementById('filter-start-date').value;
         const endDate = document.getElementById('filter-end-date').value;
         const typeVal = document.getElementById('filter-type').value;
@@ -703,8 +722,12 @@
 
         const rows = document.querySelectorAll('.transaction-row');
         let visibleCount = 0;
+        let totalIncome = 0;
+        let totalExpense = 0;
 
         rows.forEach(row => {
+            const rowPeriod = row.getAttribute('data-period') || '';
+            const rowAmount = parseFloat(row.getAttribute('data-amount') || '0') || 0;
             const rowType = row.getAttribute('data-type');
             const rowCat = row.getAttribute('data-category');
             const rowLab = row.getAttribute('data-lab');
@@ -712,19 +735,29 @@
             const rowSearch = row.getAttribute('data-search') || '';
 
             const matchSearch = !searchVal || rowSearch.includes(searchVal);
+            const matchPeriod = !periodVal || rowPeriod === periodVal;
             const matchType = !typeVal || rowType === typeVal;
             const matchCat = !catVal || rowCat === catVal;
             const matchLab = !labVal || rowLab === labVal;
             const matchStartDate = !startDate || (rowDate && rowDate >= startDate);
             const matchEndDate = !endDate || (rowDate && rowDate <= endDate);
 
-            if (matchSearch && matchType && matchCat && matchLab && matchStartDate && matchEndDate) {
+            if (matchSearch && matchPeriod && matchType && matchCat && matchLab && matchStartDate && matchEndDate) {
                 row.style.display = '';
                 visibleCount++;
+                if (rowType === 'INCOME') totalIncome += rowAmount;
+                else totalExpense += rowAmount;
             } else {
                 row.style.display = 'none';
             }
         });
+
+        const incomeEl = document.getElementById('summary-income');
+        const expenseEl = document.getElementById('summary-expense');
+        const balanceEl = document.getElementById('summary-balance');
+        if (incomeEl) incomeEl.textContent = formatRupiah(totalIncome);
+        if (expenseEl) expenseEl.textContent = formatRupiah(totalExpense);
+        if (balanceEl) balanceEl.textContent = formatRupiah(totalIncome - totalExpense);
 
         const noMatchEl = document.getElementById('no-filter-match');
         if (noMatchEl) {
@@ -761,6 +794,7 @@
 
     function resetFilters() {
         document.getElementById('filter-search').value = '';
+        if (document.getElementById('filter-period')) document.getElementById('filter-period').value = '';
         document.getElementById('filter-start-date').value = '';
         document.getElementById('filter-end-date').value = '';
         document.getElementById('filter-type').value = '';

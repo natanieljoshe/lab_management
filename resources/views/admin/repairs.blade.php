@@ -90,6 +90,17 @@
             <h2 class="text-xl font-semibold text-gray-800 mb-4">Filter & Pencarian</h2>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 filter-select">
+                {{-- Periode Akademik --}}
+                <div>
+                    <label for="filter_period" class="block text-sm font-semibold text-gray-700 mb-2">Periode Akademik</label>
+                    <select id="filter_period" class="filter-input" placeholder="Semua Periode...">
+                        <option value="">Semua Periode</option>
+                        @foreach ($periods as $p)
+                            <option value="{{ $p->id }}">{{ $p->academic_year }} - {{ $p->semester }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 {{-- Status Perbaikan --}}
                 <div>
                     <label for="filter_repair_status" class="block text-sm font-semibold text-gray-700 mb-2">Status
@@ -308,6 +319,7 @@
                                     @endphp
 
                                     <tr class="repair-row" data-repair-status="{{ $pivot->status }}"
+                                        data-period-id="{{ $repair->period_id }}"
                                         data-lab-id="{{ $labId }}" data-type-id="{{ $itemTypeId }}"
                                         data-specs="{{ $specJson }}"
                                         data-reporter="{{ $repair->reporter->name ?? '' }}"
@@ -532,6 +544,9 @@
             tomSelects.status = new TomSelect('#filter_repair_status', {
                 plugins: ['clear_button']
             });
+            tomSelects.period = new TomSelect('#filter_period', {
+                plugins: ['clear_button']
+            });
             tomSelects.lab = new TomSelect('#filter_lab_select', {
                 plugins: ['clear_button']
             });
@@ -601,19 +616,22 @@
 
             // --- 3. CLIENT SIDE FILTER LOGIC ---
             function matchesRepairFilters(row) {
+                const periodVal = tomSelects.period ? tomSelects.period.getValue() : '';
                 const statusVal = tomSelects.status.getValue();
                 const labVal = tomSelects.lab.getValue();
                 const typeVal = tomSelects.type.getValue();
                 const reporterVal = tomSelects.reporter.getValue();
                 const specValVal = tomSelects.specVal.getValue();
 
+                const rowPeriod = row.dataset.periodId || '';
                 const rowStatus = row.dataset.repairStatus;
                 const rowLab = row.dataset.labId;
                 const rowType = row.dataset.typeId;
                 const rowReporter = row.dataset.reporter;
                 const rowSpecs = JSON.parse(row.dataset.specs || '[]');
 
-                return (statusVal === "" || rowStatus === statusVal)
+                return (periodVal === "" || rowPeriod === periodVal)
+                    && (statusVal === "" || rowStatus === statusVal)
                     && (labVal === "" || rowLab === labVal)
                     && (typeVal === "" || rowType === typeVal)
                     && (reporterVal === "" || rowReporter === reporterVal)
@@ -642,7 +660,7 @@
             }
 
             // Filter Event Listeners
-            [tomSelects.status, tomSelects.lab, tomSelects.type, tomSelects.reporter, tomSelects.specVal].forEach(
+            [tomSelects.period, tomSelects.status, tomSelects.lab, tomSelects.type, tomSelects.reporter, tomSelects.specVal].forEach(
                 ts => {
                     ts.on('change', applyClientSideFilter);
                 });

@@ -29,7 +29,7 @@ class AuthMiddleware
             }
             return redirect()->route('user.login')->with('error', 'Mohon login terlebih dahulu.');
         }
-        $user = User::find($loggedUser->id)->load('unit.permissions', 'permissions');
+        $user = $loggedUser->loadMissing('unit.permissions', 'permissions');
 
         $currentRouteName = $request->route()->getName();
 

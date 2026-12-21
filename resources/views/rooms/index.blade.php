@@ -42,8 +42,7 @@
                             <td class="p-3 font-bold text-slate-900 dark:text-white text-sm">{{ $room->code }}</td>
                             <td class="p-3 font-medium">{{ $room->name }}</td>
                             <td class="p-3 text-center">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold"
-                                      class="{{ $room->type === 'internal' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' }}">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold {{ $room->type === 'internal' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' }}">
                                     {{ ucfirst($room->type) }}
                                 </span>
                             </td>
@@ -64,11 +63,11 @@
                             </td>
                             <td class="p-3 text-slate-400 text-[11px]">{{ $room->notes ?: '-' }}</td>
                             <td class="p-3 text-right space-x-2">
-                                <button @click="editRoom({{ json_encode($room) }})" class="text-indigo-600 hover:text-indigo-800 font-semibold">Ubah</button>
-                                <form action="{{ route('rooms.destroy', $room) }}" method="POST" class="inline" onsubmit="return confirm('Hapus/nonaktifkan ruangan ini?')">
+                                <button @click="editRoom({{ json_encode($room) }})" class="text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer">Ubah</button>
+                                <form action="{{ route('rooms.destroy', $room) }}" method="POST" class="inline" onsubmit="return confirmFormSwal(event, 'Hapus/Nonaktifkan Ruangan?', 'Ruangan {{ addslashes($room->name) }} akan dihapus atau dinonaktifkan.', 'Ya, Lanjutkan!', 'warning', 'Memproses Ruangan...')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-rose-600 hover:text-rose-800 font-semibold">Hapus</button>
+                                    <button type="submit" class="text-rose-600 hover:text-rose-800 font-semibold cursor-pointer">Hapus</button>
                                 </form>
                             </td>
                         </tr>
@@ -93,7 +92,7 @@
                 </button>
             </div>
 
-            <form :action="formAction" method="POST" class="space-y-4 text-xs">
+            <form :action="formAction" method="POST" @submit="showLoading('Menyimpan Ruangan...', 'Mohon tunggu sebentar')" class="space-y-4 text-xs">
                 @csrf
                 <template x-if="isEditing">
                     <input type="hidden" name="_method" value="PUT">
@@ -142,10 +141,10 @@
                 </div>
 
                 <div class="flex justify-end space-x-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-                    <button type="button" @click="showModal = false" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                    <button type="button" @click="showModal = false; showToast('Dibatalkan', 'Perubahan ruangan dibatalkan.', 'info', 1500)" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
+                    <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer">
                         Simpan Ruangan
                     </button>
                 </div>
@@ -189,7 +188,7 @@ function roomManager() {
 
         editRoom(room) {
             this.isEditing = true;
-            this.formAction = `/rooms/${room.id}`;
+            this.formAction = `{{ url('/admin/academics-schedule/rooms') }}/${room.id}`;
             this.form = {
                 code: room.code,
                 name: room.name,

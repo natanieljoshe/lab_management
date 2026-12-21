@@ -10,9 +10,26 @@ class Folders extends Model
 {
     use HasUuids, SoftDeletes;
 
-    protected $fillable = ['name', 'parent_id', 'full_path', 'is_root', 'creator_id'];
+    protected $fillable = ['name', 'parent_id', 'full_path', 'is_root', 'is_public', 'creator_id'];
 
-    protected $casts = ['is_root' => 'boolean'];
+    protected $casts = [
+        'is_root' => 'boolean',
+        'is_public' => 'boolean',
+    ];
+
+    public function isEffectivelyPublic(): bool
+    {
+        $folder = $this;
+        $guard = 0;
+        while ($folder && $guard < 50) {
+            if ($folder->is_public) {
+                return true;
+            }
+            $folder = $folder->parent;
+            $guard++;
+        }
+        return false;
+    }
 
     public function parent()
     {

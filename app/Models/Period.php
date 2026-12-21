@@ -69,6 +69,18 @@ class Period extends Model
         return $this->hasMany(ClassSection::class, 'period_id');
     }
 
+    public function labSessions()
+    {
+        return $this->hasManyThrough(
+            LabSession::class,
+            ClassSection::class,
+            'period_id',
+            'class_section_id',
+            'id',
+            'id'
+        );
+    }
+
     public function customPaths()
     {
         return $this->hasMany(CustomPath::class, 'period_id');
