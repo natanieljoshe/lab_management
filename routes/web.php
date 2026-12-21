@@ -26,7 +26,8 @@ use App\Http\Controllers\Schedule\SettingsController;
 use App\Http\Controllers\Schedule\ExportController;
 use App\Http\Controllers\Schedule\PublicScheduleController;
 use App\Http\Controllers\UserHelpdeskController;
-use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\LabIssueController;
+use App\Http\Controllers\SuggestionController;
 use App\Http\Controllers\FundingController;
 
 Route::get('/', function () {
@@ -59,10 +60,15 @@ Route::middleware(['auth.permission'])->group(function () {
     // User Helpdesk
     Route::prefix('helpdesk')->group(function () {
         Route::get('/', [UserHelpdeskController::class, 'index'])->name('user.helpdesk.index');
+        Route::get('/active-issues', [UserHelpdeskController::class, 'activeIssues'])->name('user.helpdesk.activeIssues');
         Route::post('/repair', [UserHelpdeskController::class, 'storeRepair'])->name('user.helpdesk.repair.store');
-        Route::post('/feedback', [UserHelpdeskController::class, 'storeFeedback'])->name('user.helpdesk.feedback.store');
+        Route::patch('/repair/{repair}/items/{repairItem}/cancel', [UserHelpdeskController::class, 'cancelRepairItem'])->name('user.helpdesk.repair.cancel');
+        Route::post('/issue', [UserHelpdeskController::class, 'storeIssue'])->name('user.helpdesk.issue.store');
+        Route::get('/issue/{labIssue}', [UserHelpdeskController::class, 'issueDetail'])->name('user.helpdesk.issue.detail');
+        Route::post('/issue/{labIssue}/reply', [UserHelpdeskController::class, 'replyIssue'])->name('user.helpdesk.issue.reply');
+        Route::patch('/issue/{labIssue}/close', [UserHelpdeskController::class, 'closeIssue'])->name('user.helpdesk.issue.close');
+        Route::post('/suggestion', [UserHelpdeskController::class, 'storeSuggestion'])->name('user.helpdesk.suggestion.store');
         Route::get('/history', [UserHelpdeskController::class, 'history'])->name('user.helpdesk.history');
-        Route::get('/feedback/{feedback}', [UserHelpdeskController::class, 'feedbackDetail'])->name('user.helpdesk.feedback.detail');
     });
 
     Route::prefix('admin')->group(function () {
@@ -110,11 +116,19 @@ Route::middleware(['auth.permission'])->group(function () {
         Route::patch('/repairs/{repair}/status', [RepairController::class, 'updateRepairStatus'])->name('admin.repairs.updateStatus');
         Route::post('/item/items/repair', [RepairController::class, 'applyRepair'])->name('admin.items.repair');
 
-        // feedback (Keluhan & Saran)
-        Route::get('/feedbacks', [FeedbackController::class, 'index'])->name('admin.feedbacks.index');
-        Route::get('/feedbacks/{feedback}/details', [FeedbackController::class, 'show'])->name('admin.feedbacks.show');
-        Route::post('/feedbacks/{feedback}/respond', [FeedbackController::class, 'respond'])->name('admin.feedbacks.respond');
-        Route::patch('/feedbacks/{feedback}/status', [FeedbackController::class, 'updateStatus'])->name('admin.feedbacks.updateStatus');
+        // lab issues (Kendala Lab Non-Aset)
+        Route::get('/lab-issues', [LabIssueController::class, 'index'])->name('admin.lab-issues.index');
+        Route::get('/lab-issues/{labIssue}/details', [LabIssueController::class, 'show'])->name('admin.lab-issues.show');
+        Route::post('/lab-issues/{labIssue}/respond', [LabIssueController::class, 'respond'])->name('admin.lab-issues.respond');
+        Route::patch('/lab-issues/{labIssue}/status', [LabIssueController::class, 'updateStatus'])->name('admin.lab-issues.updateStatus');
+
+        // suggestions (Kotak Saran)
+        Route::get('/suggestions', [SuggestionController::class, 'index'])->name('admin.suggestions.index');
+        Route::get('/suggestions/{suggestion}/details', [SuggestionController::class, 'show'])->name('admin.suggestions.show');
+        Route::patch('/suggestions/{suggestion}/review', [SuggestionController::class, 'review'])->name('admin.suggestions.review');
+
+        // Redirect bookmark lama /admin/feedbacks ke /admin/lab-issues
+        Route::get('/feedbacks', fn () => redirect()->route('admin.lab-issues.index'));
 
         // booking
         Route::get('/bookings', [BookingController::class, 'bookings'])->name('admin.bookings');
