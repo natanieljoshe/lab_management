@@ -532,7 +532,7 @@
 
             {{-- Modal Footer --}}
             <div class="hx-modal-foot">
-                <button type="button" onclick="closeFeedbackDetail()" class="hx-btn sm">Tutup</button>
+                <button type="button" onclick="closeFeedbackDetail()" class="hx-btn sm"><span>Tutup</span></button>
             </div>
         </div>
     </div>
