@@ -1322,7 +1322,7 @@
         <div id="layout-modal-overlay" class="fixed inset-0 flex items-center justify-center p-4 z-[2001]">
             <div id="layout-modal-area"
                 class="relative bg-[#FBFAF5] rounded-xl border border-[#1A2D4A]/10 shadow-xl w-full max-w-3xl flex flex-col max-h-[90vh]">
-                <div class="flex justify-between items-center p-4 border-b border-[#1A2D4A]/10 rounded-t-xl">
+                <div class="flex justify-between items-center p-4 border-b border-[#1A2D4A]/10 rounded-t">
                     <h3 id="layout-modal-title" class="text-xl font-semibold text-[#1A2D4A]"></h3>
                     <button id="layout-modal-close-button" type="button"
                         class="text-[#1A2D4A]/60 bg-transparent hover:bg-[#1A2D4A]/10 hover:text-[#1A2D4A] rounded-lg text-sm w-8 h-8 ms-auto inline-flex justify-center items-center">
@@ -1336,7 +1336,7 @@
                 </div>
                 <div id="layout-modal-body" class="p-6 space-y-6 overflow-y-auto">
                 </div>
-                <div class="flex items-center justify-end p-4 space-x-2 border-t border-[#1A2D4A]/10 rounded-b-xl">
+                <div id="layout-modal-footer" class="flex items-center justify-end p-4 space-x-2 border-t border-[#1A2D4A]/10 rounded-b">
                     <button id="layout-modal-footer-close-button" type="button"
                         class="neu-btn-primary font-medium text-sm px-5 py-2.5 text-center">
                         Tutup
@@ -1562,6 +1562,87 @@
                     if (logoutText) logoutText.textContent = 'Logging out...';
                 });
             }
+
+            // ============================================
+            // GLOBAL DOUBLE-CLICK / DOUBLE-SUBMIT GUARD
+            // ============================================
+            let lastActionBtn = null;
+            let lastActionTimer = null;
+
+            // 1. Capture-phase cooldown (650ms) untuk semua tombol di admin
+            document.addEventListener('click', function(e) {
+                const btn = e.target.closest('button, input[type="submit"], input[type="button"]');
+                if (!btn) return;
+                if (btn.closest('.ts-wrapper') || btn.hasAttribute('data-no-lock')) return;
+
+                if (btn.disabled || btn.dataset.clickLocked === '1' || btn.dataset.ajaxLocked === '1') {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    return;
+                }
+
+                btn.dataset.clickLocked = '1';
+                setTimeout(() => {
+                    delete btn.dataset.clickLocked;
+                }, 650);
+
+                lastActionBtn = btn;
+                clearTimeout(lastActionTimer);
+                lastActionTimer = setTimeout(() => {
+                    lastActionBtn = null;
+                }, 200);
+            }, true);
+
+            // 2. Lock tombol pemicu selama jQuery AJAX mutasi berjalan
+            if (window.jQuery) {
+                let inFlightAjax = 0;
+                const ajaxLockedBtns = new Set();
+
+                $(document).ajaxSend(function(event, jqxhr, settings) {
+                    const method = (settings.type || 'GET').toUpperCase();
+                    if (method === 'GET') return;
+                    inFlightAjax++;
+
+                    if (lastActionBtn && !lastActionBtn.disabled) {
+                        const targetBtn = lastActionBtn;
+                        targetBtn.dataset.ajaxLocked = '1';
+                        targetBtn.disabled = true;
+                        targetBtn.classList.add('opacity-70', 'cursor-wait');
+                        ajaxLockedBtns.add(targetBtn);
+                        jqxhr.__lockedBtn = targetBtn;
+                    }
+                });
+
+                $(document).ajaxComplete(function(event, jqxhr) {
+                    const btn = jqxhr && jqxhr.__lockedBtn;
+                    if (btn && ajaxLockedBtns.has(btn)) {
+                        delete btn.dataset.ajaxLocked;
+                        btn.disabled = false;
+                        btn.classList.remove('opacity-70', 'cursor-wait');
+                        ajaxLockedBtns.delete(btn);
+                    }
+                    inFlightAjax = Math.max(0, inFlightAjax - 1);
+                });
+            }
+
+            // 3. Lock tombol submit pada form non-AJAX saat submit berjalan
+            document.addEventListener('submit', function(e) {
+                if (e.defaultPrevented) return;
+                const form = e.target;
+                if (!form || form.hasAttribute('data-no-lock')) return;
+
+                if (form.dataset.submitting === '1') {
+                    e.preventDefault();
+                    return;
+                }
+                form.dataset.submitting = '1';
+
+                const submitters = form.querySelectorAll('button[type="submit"], input[type="submit"], button:not([type])');
+                submitters.forEach((btn) => {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-70', 'cursor-wait');
+                });
+            });
         });
     </script>
 
