@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RepairStatus;
 use App\Models\Labs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -87,7 +88,7 @@ class LabsController extends Controller
         $requiredTypes = ['MONITOR', 'MOUSE', 'KEYBOARD', 'CPU'];
 
         $activeRepair = fn ($query) => $query
-            ->whereIn('repairs_items.status', [0, 1])
+            ->whereIn('repairs_items.status', RepairStatus::activeValues())
             ->whereNull('repairs_items.completed_at');
 
         $desks = $lab->desks()->with(['items.type', 'items.repairs' => $activeRepair])->get();
@@ -177,26 +178,44 @@ class LabsController extends Controller
         $start = $request->query('start');
         $end = $request->query('end');
 
-        $activeRepair = fn ($query) => $query
-            ->whereIn('repairs_items.status', [0, 1])
-            ->whereNull('repairs_items.completed_at');
+        $relevantRepair = fn ($query) => $query
+            ->whereIn('repairs_items.status', [...RepairStatus::activeValues(), RepairStatus::UNREPAIRABLE->value]);
 
         $desks = $lab->desks()
             ->with([
                 'items.type',
                 'items.specSetValues.specAttributes',
-                'items.repairs' => $activeRepair,
+                'items.repairs' => $relevantRepair,
                 'items.components.type',
-                'items.components.repairs' => $activeRepair,
+                'items.components.repairs' => $relevantRepair,
                 'items.components.specSetValues.specAttributes',
             ])
             ->orderBy('location')
             ->get();
 
-        $deskMap = $desks->map(function ($desk) use ($start, $end) {
-            $items = $desk->items->map(function ($item) use ($start, $end) {
-                $isUnderRepair = $item->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 1);
-                $isPendingRepair = $item->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 0);
+        $mapRepairFlags = function ($model): array {
+            $activeRepairs = $model->repairs->filter(fn ($r) => $r->pivot->statusEnum()->isActive());
+            $waitingRepair = $activeRepairs->first(fn ($r) => $r->pivot->statusEnum() === RepairStatus::WAITING_EXTERNAL);
+            $isUnderRepair = $activeRepairs->contains(fn ($r) => $r->pivot->statusEnum() === RepairStatus::IN_PROGRESS);
+            $isPendingRepair = $activeRepairs->contains(fn ($r) => $r->pivot->statusEnum() === RepairStatus::PENDING);
+            $isWaitingExternal = $waitingRepair !== null;
+            $isUnrepairable = (int) $model->condition === 0
+                && $activeRepairs->isEmpty()
+                && $model->repairs->contains(fn ($r) => $r->pivot->statusEnum() === RepairStatus::UNREPAIRABLE);
+
+            return [
+                'is_under_repair' => $isUnderRepair,
+                'is_pending_repair' => $isPendingRepair,
+                'is_waiting_external' => $isWaitingExternal,
+                'is_unrepairable' => $isUnrepairable,
+                'external_target' => $waitingRepair?->pivot?->externalTargetLabel(),
+            ];
+        };
+
+        $deskMap = $desks->map(function ($desk) use ($start, $end, $mapRepairFlags) {
+            $items = $desk->items->map(function ($item) use ($start, $end, $mapRepairFlags) {
+                $flags = $mapRepairFlags($item);
+                $isBlockedByRepair = $flags['is_under_repair'] || $flags['is_pending_repair'] || $flags['is_waiting_external'];
                 $isBooked = $start && $end && DB::table('bookings_items')
                     ->join('bookings', 'bookings_items.booking_id', '=', 'bookings.id')
                     ->where('bookings_items.bookable_type', 'App\\Models\\Items')
@@ -206,32 +225,29 @@ class LabsController extends Controller
                     ->where('bookings.approved', true)
                     ->exists();
 
-                return [
+                return array_merge([
                     'id' => $item->id,
                     'name' => $item->name,
                     'serial_code' => $item->serial_code,
                     'type' => $item->type ? $item->type->name : null,
                     'condition' => $item->condition,
-                    'available' => $item->condition == 1 && !$isUnderRepair && !$isPendingRepair && !$isBooked,
-                    'is_under_repair' => $isUnderRepair,
-                    'is_pending_repair' => $isPendingRepair,
+                    'available' => $item->condition == 1 && !$isBlockedByRepair && !$isBooked,
                     'specifications' => $item->specSetValues->map(fn($spec) => [
                         'name' => $spec->specAttributes->name,
                         'value' => $spec->value,
                     ]),
-                    'components' => $item->components->map(fn($c) => [
+                    'components' => $item->components->map(fn($c) => array_merge([
                         'id' => $c->id,
                         'name' => $c->name,
                         'serial_code' => $c->serial_code,
+                        'condition' => $c->condition,
                         'type' => $c->type ? $c->type->name : null,
-                        'is_under_repair' => $c->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 1),
-                        'is_pending_repair' => $c->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 0),
                         'specifications' => $c->specSetValues->map(fn($spec) => [
                             'name' => $spec->specAttributes->name,
                             'value' => $spec->value,
                         ]),
-                    ])
-                ];
+                    ], $mapRepairFlags($c))),
+                ], $flags);
             });
             return [
                 'id' => $desk->id,
@@ -244,16 +260,16 @@ class LabsController extends Controller
             ->with([
                 'type',
                 'specSetValues.specAttributes',
-                'repairs' => $activeRepair,
+                'repairs' => $relevantRepair,
                 'components.type',
-                'components.repairs' => $activeRepair,
+                'components.repairs' => $relevantRepair,
                 'components.specSetValues.specAttributes',
             ])
             ->whereNull('desk_id')
             ->get()
-            ->map(function ($item) use ($start, $end) {
-                $isUnderRepair = $item->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 1);
-                $isPendingRepair = $item->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 0);
+            ->map(function ($item) use ($start, $end, $mapRepairFlags) {
+                $flags = $mapRepairFlags($item);
+                $isBlockedByRepair = $flags['is_under_repair'] || $flags['is_pending_repair'] || $flags['is_waiting_external'];
                 $isBooked = $start && $end && DB::table('bookings_items')
                     ->join('bookings', 'bookings_items.booking_id', '=', 'bookings.id')
                     ->where('bookings_items.bookable_type', 'App\\Models\\Items')
@@ -263,39 +279,38 @@ class LabsController extends Controller
                     ->where('bookings.approved', true)
                     ->exists();
 
-                return [
+                return array_merge([
                     'id' => $item->id,
                     'name' => $item->name,
                     'serial_code' => $item->serial_code,
                     'type' => $item->type ? $item->type->name : null,
                     'condition' => $item->condition,
-                    'available' => $item->condition == 1 && !$isUnderRepair && !$isPendingRepair && !$isBooked,
-                    'is_under_repair' => $isUnderRepair,
-                    'is_pending_repair' => $isPendingRepair,
+                    'available' => $item->condition == 1 && !$isBlockedByRepair && !$isBooked,
                     'specifications' => $item->specSetValues->map(fn($spec) => [
                         'name' => $spec->specAttributes->name,
                         'value' => $spec->value,
                     ]),
-                    'components' => $item->components->map(fn($c) => [
+                    'components' => $item->components->map(fn($c) => array_merge([
                         'id' => $c->id,
                         'name' => $c->name,
                         'serial_code' => $c->serial_code,
+                        'condition' => $c->condition,
                         'type' => $c->type ? $c->type->name : null,
-                        'is_under_repair' => $c->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 1),
-                        'is_pending_repair' => $c->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 0),
                         'specifications' => $c->specSetValues->map(fn($spec) => [
                             'name' => $spec->specAttributes->name,
                             'value' => $spec->value,
                         ]),
-                    ])
-                ];
+                    ], $mapRepairFlags($c))),
+                ], $flags);
             });
 
         $storageComponents = \App\Models\Components::where('lab_id', $lab->id)
-            ->with(['type', 'repairs' => $activeRepair, 'specSetValues.specAttributes'])
+            ->with(['type', 'repairs' => $relevantRepair, 'specSetValues.specAttributes'])
             ->whereNull('item_id')
             ->get()
-            ->map(function ($component) use ($start, $end) {
+            ->map(function ($component) use ($start, $end, $mapRepairFlags) {
+                $flags = $mapRepairFlags($component);
+                $isBlockedByRepair = $flags['is_under_repair'] || $flags['is_pending_repair'] || $flags['is_waiting_external'];
                 $isBooked = $start && $end && DB::table('bookings_items')
                     ->join('bookings', 'bookings_items.booking_id', '=', 'bookings.id')
                     ->where('bookings_items.bookable_type', 'App\\Models\\Components')
@@ -305,21 +320,19 @@ class LabsController extends Controller
                     ->where('bookings.approved', true)
                     ->exists();
 
-                return [
+                return array_merge([
                     'id' => $component->id,
                     'name' => $component->name,
                     'serial_code' => $component->serial_code,
                     'type' => $component->type ? $component->type->name : null,
                     'condition' => $component->condition,
-                    'available' => $component->condition == 1 && !$isBooked,
-                    'is_under_repair' => $component->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 1),
-                    'is_pending_repair' => $component->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 0),
+                    'available' => $component->condition == 1 && !$isBlockedByRepair && !$isBooked,
                     'is_component' => true,
                     'specifications' => $component->specSetValues->map(fn($spec) => [
                         'name' => $spec->specAttributes->name,
                         'value' => $spec->value,
-                    ])
-                ];
+                    ]),
+                ], $flags);
             });
 
         return response()->json([
