@@ -231,9 +231,10 @@
 
                                             // Tentukan Status Affiliasi
                                             $status = $item->desk || $item->lab ? 'affiliated' : 'unaffiliated';
-                                            $hasPendingRepair = $item->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 0);
-                                            $hasInProgressRepair = $item->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 1);
-                                            $itemConditionFilter = $hasInProgressRepair
+                                            $hasPendingRepair = $item->repairs->contains(fn ($repair) => $repair->pivot->statusEnum() === \App\Enums\RepairStatus::PENDING);
+                                            $hasWaitingExternalRepair = $item->repairs->contains(fn ($repair) => $repair->pivot->statusEnum() === \App\Enums\RepairStatus::WAITING_EXTERNAL);
+                                            $hasInProgressRepair = $item->repairs->contains(fn ($repair) => $repair->pivot->statusEnum() === \App\Enums\RepairStatus::IN_PROGRESS);
+                                            $itemConditionFilter = ($hasInProgressRepair || $hasWaitingExternalRepair)
                                                 ? 'under_repair'
                                                 : ($hasPendingRepair ? 'pending_repair' : (string) $item->condition);
                                         @endphp
@@ -288,13 +289,16 @@
                                                 @endforeach
                                             </td>
                                             <td class="px-6 py-4 whitespace-nowrap">
-                                                @if ($hasPendingRepair && !$hasInProgressRepair)
+                                                @if ($hasWaitingExternalRepair)
                                                     <span
-                                                        class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-700">Pending</span>
+                                                        class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800">Menunggu Pihak Luar</span>
                                                 @elseif ($hasInProgressRepair)
                                                     <span
                                                         class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Sedang
                                                         Diperbaiki</span>
+                                                @elseif ($hasPendingRepair)
+                                                    <span
+                                                        class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-700">Pending</span>
                                                 @elseif ($item->condition)
                                                     <span
                                                         class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Baik</span>
@@ -405,11 +409,12 @@
 
                                             // Kondisi Khusus Component
                                             $compConditionVal = $comp->condition;
-                                            $hasPendingRepair = $comp->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 0);
-                                            $hasInProgressRepair = $comp->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 1);
-                                            $hasPendingParentRepair = $comp->item && $comp->item->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 0);
-                                            $hasInProgressParentRepair = $comp->item && $comp->item->repairs->contains(fn ($repair) => (int) $repair->pivot->status === 1);
-                                            if ($hasInProgressRepair) {
+                                            $hasPendingRepair = $comp->repairs->contains(fn ($repair) => $repair->pivot->statusEnum() === \App\Enums\RepairStatus::PENDING);
+                                            $hasWaitingExternalRepair = $comp->repairs->contains(fn ($repair) => $repair->pivot->statusEnum() === \App\Enums\RepairStatus::WAITING_EXTERNAL);
+                                            $hasInProgressRepair = $comp->repairs->contains(fn ($repair) => $repair->pivot->statusEnum() === \App\Enums\RepairStatus::IN_PROGRESS);
+                                            $hasPendingParentRepair = $comp->item && $comp->item->repairs->contains(fn ($repair) => $repair->pivot->statusEnum() === \App\Enums\RepairStatus::PENDING);
+                                            $hasInProgressParentRepair = $comp->item && $comp->item->repairs->contains(fn ($repair) => in_array($repair->pivot->statusEnum(), [\App\Enums\RepairStatus::IN_PROGRESS, \App\Enums\RepairStatus::WAITING_EXTERNAL], true));
+                                            if ($hasInProgressRepair || $hasWaitingExternalRepair) {
                                                 $compConditionVal = 'under_repair';
                                             } elseif ($hasPendingRepair) {
                                                 $compConditionVal = 'pending_repair';
@@ -460,21 +465,24 @@
                                             </td>
                                             <td class="px-6 py-4 whitespace-nowrap">
                                                 {{-- Badge Kondisi (Biarkan logika blade yang lama) --}}
-                                                @if ($hasPendingRepair && !$hasInProgressRepair)
+                                                @if ($hasWaitingExternalRepair)
                                                     <span
-                                                        class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-700">Pending</span>
+                                                        class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800">Menunggu Pihak Luar</span>
                                                 @elseif ($hasInProgressRepair)
                                                     <span
                                                         class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Sedang
                                                         Diperbaiki</span>
-                                                @elseif ($hasPendingParentRepair)
+                                                @elseif ($hasPendingRepair)
                                                     <span
-                                                        class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-orange-100 text-orange-800">Induk
-                                                        Pending</span>
+                                                        class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-700">Pending</span>
                                                 @elseif ($hasInProgressParentRepair)
                                                     <span
                                                         class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-orange-100 text-orange-800">Induk
                                                         Sedang Diperbaiki</span>
+                                                @elseif ($hasPendingParentRepair)
+                                                    <span
+                                                        class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-orange-100 text-orange-800">Induk
+                                                        Pending</span>
                                                 @elseif ($comp->condition)
                                                     <span
                                                         class="condition-badge px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Baik</span>
