@@ -133,7 +133,10 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Pengaturan Kelas</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Daftar seksi &amp; jadwal pertemuan kuliah teori periode {{ $period->name }} (Total: {{ $sections->total() }} seksi kelas)</p>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        Daftar seksi &amp; jadwal pertemuan kuliah teori periode {{ $period->name }}
+                        (Total: {{ $sections->total() }} {{ $uniqueOnly ? 'mata kuliah unik' : 'seksi kelas' }})
+                    </p>
                 </div>
                 <button type="button" @click="openManualModal()"
                         class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer flex-shrink-0">
@@ -167,7 +170,14 @@
                     @endforeach
                 </select>
 
-                @if($search || $semester || $selectedDay)
+                <label class="inline-flex items-center space-x-2 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition {{ $uniqueOnly ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50' }}">
+                    <input type="checkbox" name="unique" value="1" {{ $uniqueOnly ? 'checked' : '' }}
+                           onchange="showLoadingToast('Memfilter mata kuliah unik...'); this.form.submit()"
+                           class="rounded text-indigo-600 focus:ring-indigo-500">
+                    <span>Unique per Matkul</span>
+                </label>
+
+                @if($search || $semester || $selectedDay || $uniqueOnly)
                     <a href="{{ route('import.index') }}" onclick="showLoadingToast('Mereset filter...')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition" title="Reset Filter">
                         Reset
                     </a>
@@ -190,6 +200,11 @@
                     <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
                         @forelse($sections as $sec)
                             @php
+                                $meta = $filteredSectionMeta->get($sec->matkul_id) ?? [
+                                    'count' => 1,
+                                    'labels' => [$sec->label],
+                                    'total_enrollment' => (int) $sec->enrollment,
+                                ];
                                 $primaryMeeting = $sec->meetings->first();
                                 $meetingData = $primaryMeeting ? [
                                     'day' => $primaryMeeting->day,
@@ -212,11 +227,31 @@
                                     Sem {{ $sec->course->curriculum_semester }}
                                 </td>
                                 <td class="p-3 text-center">
-                                    <span class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold">
-                                        {{ $sec->label }}
-                                    </span>
+                                    @if($uniqueOnly)
+                                        <div class="inline-flex flex-wrap items-center justify-center gap-1">
+                                            @foreach($meta['labels'] as $lbl)
+                                                <span class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold">
+                                                    {{ $lbl }}
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                        @if($meta['count'] > 1)
+                                            <span class="block text-[10px] text-slate-500 mt-0.5">{{ $meta['count'] }} seksi</span>
+                                        @endif
+                                    @else
+                                        <span class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold">
+                                            {{ $sec->label }}
+                                        </span>
+                                    @endif
                                 </td>
-                                <td class="p-3 text-center">{{ $sec->enrollment }} mhs</td>
+                                <td class="p-3 text-center">
+                                    @if($uniqueOnly && $meta['count'] > 1)
+                                        <span class="font-semibold">{{ $meta['total_enrollment'] }} mhs</span>
+                                        <span class="block text-[10px] text-slate-500">total {{ $meta['count'] }} kelas</span>
+                                    @else
+                                        {{ $sec->enrollment }} mhs
+                                    @endif
+                                </td>
                                 <td class="p-3 space-y-1">
                                     @forelse($sec->meetings as $m)
                                         <div class="text-[11px] flex items-center space-x-2">
@@ -227,6 +262,9 @@
                                     @empty
                                         <span class="text-slate-400 italic">Belum ada pertemuan</span>
                                     @endforelse
+                                    @if($uniqueOnly && $meta['count'] > 1)
+                                        <div class="text-[10px] text-slate-500 italic">+ {{ $meta['count'] - 1 }} jadwal seksi lainnya</div>
+                                    @endif
                                 </td>
                                 <td class="p-3 text-right">
                                     <div class="flex items-center justify-end space-x-2">
@@ -235,27 +273,29 @@
                                                 class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-600 text-white hover:bg-purple-700 transition cursor-pointer">
                                             Konfigurasi
                                         </button>
-                                        <button type="button" @click="openEditModal({{ json_encode([
-                                            'id' => $sec->id,
-                                            'course_id' => $sec->matkul_id ?? $sec->course_id,
-                                            'matkul_id' => $sec->matkul_id ?? $sec->course_id,
-                                            'label' => $sec->label,
-                                            'enrollment' => (int)$sec->enrollment,
-                                            'day' => $meetingData['day'],
-                                            'start_time' => $meetingData['start_time'],
-                                            'end_time' => $meetingData['end_time'],
-                                            'room_id' => $meetingData['room_id'] ?: '',
-                                        ]) }})" 
-                                                class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 transition cursor-pointer">
-                                            Edit
-                                        </button>
-                                        <form action="{{ route('import.section.destroy', $sec) }}" method="POST" onsubmit="return confirmFormSwal(event, 'Hapus Seksi Kelas?', 'Hapus seksi kelas {{ addslashes($sec->course->name) }} ({{ addslashes($sec->label) }}) beserta jadwal pertemuannya?', 'Ya, Hapus!', 'warning', 'Menghapus Seksi...')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition cursor-pointer">
-                                                Hapus
+                                        @if(!$uniqueOnly)
+                                            <button type="button" @click="openEditModal({{ json_encode([
+                                                'id' => $sec->id,
+                                                'course_id' => $sec->matkul_id ?? $sec->course_id,
+                                                'matkul_id' => $sec->matkul_id ?? $sec->course_id,
+                                                'label' => $sec->label,
+                                                'enrollment' => (int)$sec->enrollment,
+                                                'day' => $meetingData['day'],
+                                                'start_time' => $meetingData['start_time'],
+                                                'end_time' => $meetingData['end_time'],
+                                                'room_id' => $meetingData['room_id'] ?: '',
+                                            ]) }})" 
+                                                    class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 transition cursor-pointer">
+                                                Edit
                                             </button>
-                                        </form>
+                                            <form action="{{ route('import.section.destroy', $sec) }}" method="POST" onsubmit="return confirmFormSwal(event, 'Hapus Seksi Kelas?', 'Hapus seksi kelas {{ addslashes($sec->course->name) }} ({{ addslashes($sec->label) }}) beserta jadwal pertemuannya?', 'Ya, Hapus!', 'warning', 'Menghapus Seksi...')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition cursor-pointer">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
@@ -758,7 +798,10 @@
                 </button>
             </div>
             <form @submit.prevent="saveMatkulConfig()" class="space-y-4 text-xs">
-                <p class="font-bold text-slate-800 dark:text-slate-100" x-text="matkulConfigForm.label"></p>
+                <div>
+                    <p class="font-bold text-slate-800 dark:text-slate-100" x-text="matkulConfigForm.label"></p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Perubahan konfigurasi ini berlaku untuk semua seksi/kelas mata kuliah ini pada periode aktif.</p>
+                </div>
                 <div>
                     <label class="block font-semibold mb-1">Semester Penjadwalan</label>
                     <select x-model="matkulConfigForm.semester" class="w-full text-xs rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800">
@@ -1205,6 +1248,9 @@ function importManager() {
                     const cfg = await res.json();
                     if (cfg && cfg.config) {
                         this.matkulConfigForm.config_id = cfg.config.id;
+                        if (cfg.config.scheduling_semester) {
+                            this.matkulConfigForm.semester = String(cfg.config.scheduling_semester);
+                        }
                         this.matkulConfigForm.practicum_hours = Number(cfg.config.practicum_hours || 0);
                         this.matkulConfigForm.responsi_hours = Number(cfg.config.responsi_hours || 0);
                         this.matkulConfigForm.is_manual = !!cfg.config.is_manual;
@@ -1231,7 +1277,7 @@ function importManager() {
                     },
                     body: JSON.stringify({
                         period_id: this.activePeriodId,
-                        semester: this.matkulConfigForm.semester || null,
+                        scheduling_semester: this.matkulConfigForm.semester ? parseInt(this.matkulConfigForm.semester, 10) : null,
                         practicum_hours: this.matkulConfigForm.practicum_hours,
                         responsi_hours: this.matkulConfigForm.responsi_hours,
                         is_manual: this.matkulConfigForm.is_manual ? 1 : 0,

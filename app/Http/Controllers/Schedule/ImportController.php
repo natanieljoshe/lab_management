@@ -76,6 +76,25 @@ class ImportController extends Controller
             $query->whereHas('classMeetings', fn ($q) => $q->where('day_of_week', $dayIdx));
         }
 
+        $uniqueOnly = $request->boolean('unique');
+
+        $filteredSectionMeta = (clone $query)
+            ->orderBy('matkul_id')
+            ->orderBy('label')
+            ->get(['id', 'matkul_id', 'label', 'enrollment'])
+            ->groupBy('matkul_id')
+            ->map(fn ($group) => [
+                'count' => $group->count(),
+                'labels' => $group->pluck('label')->values()->all(),
+                'total_enrollment' => (int) $group->sum('enrollment'),
+                'representative_id' => $group->first()->id,
+            ]);
+
+        if ($uniqueOnly) {
+            $repIds = $filteredSectionMeta->pluck('representative_id')->values()->all();
+            $query->whereIn('id', empty($repIds) ? ['__none__'] : $repIds);
+        }
+
         $sections = $query->orderBy('matkul_id')->orderBy('label')->paginate(20)->withQueryString();
 
         $courses = Course::with([
@@ -137,6 +156,8 @@ class ImportController extends Controller
             'search' => $request->query('search', ''),
             'semester' => $request->query('semester', ''),
             'selectedDay' => $request->query('day', ''),
+            'uniqueOnly' => $uniqueOnly,
+            'filteredSectionMeta' => $filteredSectionMeta,
         ]);
     }
 

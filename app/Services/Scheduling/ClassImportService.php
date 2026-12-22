@@ -197,14 +197,18 @@ class ClassImportService
             ->where('matkul_id', $section->matkul_id)
             ->first();
 
-        if (! $config) {
-            return;
-        }
-
         $schedule = Schedule::firstOrCreate(
             ['period_id' => $section->period_id, 'is_active' => true],
             ['name' => 'Jadwal Utama']
         );
+
+        if (! $config) {
+            LabSession::where('class_section_id', $section->id)
+                ->where('schedule_id', $schedule->id)
+                ->delete();
+
+            return;
+        }
 
         // Handle practicum (preserve split groups if already configured)
         $prakSessions = LabSession::where('class_section_id', $section->id)
