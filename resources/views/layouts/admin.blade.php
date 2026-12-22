@@ -1128,9 +1128,7 @@
 
     {{-- Sidenav (Resizable & Scrollable) --}}
     <nav id="sidenav-8"
-        class="fixed left-0 top-0 z-[1035] h-full min-h-[100vh] flex flex-col -translate-x-full md:translate-x-0 overflow-y-auto overflow-x-hidden bg-[#FBFAF5] border-r border-[#1A2D4A]/10"
-        data-te-sidenav-init data-te-sidenav-hidden="false" data-te-sidenav-position="fixed" data-te-sidenav-mode="side"
-        data-te-sidenav-accordion="true">
+        class="fixed left-0 top-0 z-[1035] h-full min-h-[100vh] flex flex-col -translate-x-full md:translate-x-0 overflow-y-auto overflow-x-hidden bg-[#FBFAF5] border-r border-[#1A2D4A]/10">
 
         <div class="flex items-center justify-between border-b border-[#1A2D4A]/10 px-4 py-4">
             <a class="flex flex-1 flex-col items-center justify-center outline-none"
@@ -1638,9 +1636,14 @@
 
             // Load saved width dari localStorage
             const savedWidth = localStorage.getItem('sidebarWidth');
-            if (savedWidth) {
-                const newWidth = Math.max(minWidth, Math.min(parseInt(savedWidth), maxWidth));
-                document.documentElement.style.setProperty('--sidebar-width', newWidth + 'px');
+            if (savedWidth !== null) {
+                const parsedSaved = parseInt(savedWidth, 10);
+                if (Number.isFinite(parsedSaved)) {
+                    const newWidth = Math.max(minWidth, Math.min(parsedSaved, maxWidth));
+                    document.documentElement.style.setProperty('--sidebar-width', newWidth + 'px');
+                } else {
+                    localStorage.removeItem('sidebarWidth');
+                }
             }
 
             // Event handler saat drag
@@ -1655,8 +1658,12 @@
                 document.removeEventListener('mouseup', stopResize);
                 document.body.classList.remove('is-resizing');
 
-                const currentWidth = document.documentElement.style.getPropertyValue('--sidebar-width');
-                localStorage.setItem('sidebarWidth', parseInt(currentWidth));
+                const currentWidth = getComputedStyle(document.documentElement).getPropertyValue('--sidebar-width');
+                const parsedWidth = parseInt(currentWidth, 10);
+                if (Number.isFinite(parsedWidth)) {
+                    const clampedWidth = Math.max(minWidth, Math.min(parsedWidth, maxWidth));
+                    localStorage.setItem('sidebarWidth', clampedWidth);
+                }
             };
 
             // Event handler saat mulai drag
